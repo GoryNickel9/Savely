@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { QRCodeSVG } from 'qrcode.react';
-import { Shield, ShieldCheck, ShieldX, Smartphone, Monitor, Trash2, Loader2, LogOut, KeyRound, AlertTriangle } from 'lucide-react';
+import { Shield, ShieldCheck, ShieldX, Smartphone, Monitor, CircleHelp, Trash2, Loader2, LogOut, KeyRound, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
@@ -17,6 +17,15 @@ import { parseUserAgent } from '@/lib/userAgent';
 import { useAuth } from '@/hooks/useAuth';
 import { getSessionId } from '@/lib/authSession';
 import { validateTotpCode, extractSecretFromUri } from '@/lib/mfa';
+
+function formatAndroidModel(manufacturer?: string | null, model?: string | null): string | null {
+  const name = model?.trim();
+  if (!name || name.toLowerCase() === 'unknown') return null;
+  const brand = manufacturer?.trim();
+  if (!brand || brand.toLowerCase() === 'unknown') return name;
+  if (`${name.toLowerCase()} `.startsWith(`${brand.toLowerCase()} `)) return name;
+  return `${brand} ${name}`;
+}
 
 /**
  * Security section: 2FA (TOTP) enrollment/management + current accesses +
@@ -208,8 +217,16 @@ export default function SecuritySection() {
         ) : (
           <ul className="space-y-2 max-h-64 overflow-y-auto">
             {sessions.map((session) => {
-              const ua = parseUserAgent(session.user_agent);
-              const Icon = ua.kind === 'mobile' ? Smartphone : Monitor;
+              const ua = parseUserAgent(session.user_agent, session.browser_brand);
+              const Icon = ua.kind === 'mobile' ? Smartphone : ua.kind === 'desktop' ? Monitor : CircleHelp;
+              let label = t('Dispositivo non riconosciuto');
+              if (ua.app) {
+                const model = formatAndroidModel(session.device_manufacturer, session.device_model);
+                label = model ? `${t('Savely per Android')} · ${model}` : t('Savely per Android');
+              }
+              else if (ua.browser && ua.os) label = t('{{browser}} su {{os}}', { browser: ua.browser, os: ua.os });
+              else if (ua.browser) label = ua.browser;
+              else if (ua.os) label = t('{{os}} · Browser non riconosciuto', { os: ua.os });
               const isCurrent = currentSessionId !== null && session.session_id === currentSessionId;
               return (
                 <li
@@ -218,7 +235,7 @@ export default function SecuritySection() {
                 >
                   <Icon className={`w-4 h-4 shrink-0 ${isCurrent ? 'text-primary' : 'text-muted-foreground'}`} />
                   <div className="flex-1 min-w-0">
-                    <span className="font-medium">{ua.browser} su {ua.os}</span>
+                    <span className="font-medium">{label}</span>
                     {isCurrent && <span className="text-muted-foreground"> · {t('Questo dispositivo')}</span>}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">

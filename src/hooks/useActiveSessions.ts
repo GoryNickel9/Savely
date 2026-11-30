@@ -7,6 +7,9 @@ export interface ActiveSessionRow {
   id: string;
   created_at: string;
   user_agent: string | null;
+  browser_brand?: string | null;
+  device_manufacturer?: string | null;
+  device_model?: string | null;
   ip: string | null;
   session_id?: string | null;
 }

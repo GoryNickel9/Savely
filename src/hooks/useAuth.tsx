@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { getSessionId } from '@/lib/authSession';
+import { detectBrowserBrand, type BrowserBrandSource } from '@/lib/browserBrand';
 
 interface AuthContextType {
   user: User | null;
@@ -48,18 +49,24 @@ function authEventToLoginType(
  * Insert a login_activity row. Fire-and-forget; failures are swallowed so the
  * auth flow never breaks on audit errors.
  */
-function recordLoginEvent(event: string, userId: string | undefined, session: Session | null) {
+async function recordLoginEvent(event: string, userId: string | undefined, session: Session | null) {
   const eventType = authEventToLoginType(event);
   if (!eventType || !userId) return;
-  supabase
-    .from('login_activity')
-    .insert({
+  const sessionId = getSessionId(session);
+  try {
+    const browserBrand = eventType === 'sign_in' && sessionId && typeof navigator !== 'undefined'
+      ? await detectBrowserBrand(navigator as Navigator & BrowserBrandSource)
+      : null;
+    await supabase.from('login_activity').insert({
       user_id: userId,
       event_type: eventType,
       user_agent: typeof navigator !== 'undefined' ? navigator.userAgent : null,
-      session_id: getSessionId(session),
-    })
-    .then((): undefined => undefined, (): undefined => undefined);
+      session_id: sessionId,
+      ...(browserBrand && { browser_brand: browserBrand }),
+    });
+  } catch {
+    // The audit write is best-effort.
+  }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -77,7 +84,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setLoading(false);
 
         // Best-effort login activity logging (audit). Failures are swallowed.
-        recordLoginEvent(event, session?.user?.id, session);
+        void recordLoginEvent(event, session?.user?.id, session);
 
         if (event === 'PASSWORD_RECOVERY') {
           navigate('/reset-password', { replace: true });

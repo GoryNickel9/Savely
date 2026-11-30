@@ -157,7 +157,7 @@ Gestione del proprio account e dei dati (pagina suddivisa in sezioni dedicate):
 - **Mappature ISIN** (per portfolio): collegamento dei simboli agli ISIN per l'aggiornamento automatico dei prezzi.
 - **Sicurezza**:
   - **Autenticazione a due fattori (2FA)** opt-in via TOTP (Google Authenticator, Authy, 1Password…). Enrollment con QR code + secret testuale, verifica, rimozione. Al login, se l'utente ha un fattore attivo viene richiesto il codice a 6 cifre (livello AAL2).
-  - **Accessi attuali**: una riga per sessione presente in `auth.sessions`, esclusa una scadenza `not_after` già trascorsa, con aggiornamento ogni 30 secondi. La sessione corrente è riconosciuta dal claim `session_id`; browser identici restano distinti. La data indica l'inizio dell'accesso, non l'ultima attività. Sono disponibili disconnessione individuale e “Disconnetti altre sessioni”; i token già emessi possono restare validi fino alla scadenza.
+  - **Accessi attuali**: una riga per sessione presente in `auth.sessions`, esclusa una scadenza `not_after` già trascorsa, con aggiornamento ogni 30 secondi. La sessione corrente è riconosciuta dal claim `session_id`. Due sessioni con lo stesso browser restano distinte. Al login web, Savely registra la marca del browser se disponibile tramite gli User-Agent Client Hints o l'API di Brave. Bowser interpreta lo user agent per il sistema operativo e per identificare i browser senza marca registrata. Gli accessi dall'app Android mostrano produttore e modello quando associati alla sessione. La data indica l'inizio dell'accesso. Sono disponibili disconnessione individuale e “Disconnetti altre sessioni”. I token già emessi possono restare validi fino alla scadenza.
 
 ---
 

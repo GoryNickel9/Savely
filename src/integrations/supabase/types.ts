@@ -576,7 +576,10 @@ export type Database = {
       }
       login_activity: {
         Row: {
+          browser_brand: string | null
           created_at: string
+          device_manufacturer: string | null
+          device_model: string | null
           event_type: string
           id: string
           ip: unknown
@@ -585,7 +588,10 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          browser_brand?: string | null
           created_at?: string
+          device_manufacturer?: string | null
+          device_model?: string | null
           event_type: string
           id?: string
           ip?: unknown
@@ -594,7 +600,10 @@ export type Database = {
           user_id: string
         }
         Update: {
+          browser_brand?: string | null
           created_at?: string
+          device_manufacturer?: string | null
+          device_model?: string | null
           event_type?: string
           id?: string
           ip?: unknown
@@ -1392,7 +1401,10 @@ export type Database = {
       get_active_sessions: {
         Args: never
         Returns: {
+          browser_brand: string | null
           created_at: string
+          device_manufacturer: string | null
+          device_model: string | null
           id: string
           ip: unknown
           session_id: string

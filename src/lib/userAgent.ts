@@ -1,54 +1,41 @@
-/**
- * User-agent parsing helpers (pure, unit-tested).
- * Used by the "Accessi attuali" UI to show a friendly device/browser label
- * instead of a raw UA string.
- */
+import Bowser from 'bowser';
 
 export type DeviceKind = 'mobile' | 'desktop' | 'unknown';
 
 export interface ParsedUserAgent {
-  browser: string;
-  os: string;
+  browser: string | null;
+  os: string | null;
   kind: DeviceKind;
+  app?: 'savely-android';
 }
 
-/**
- * Parse a navigator.userAgent string into a friendly browser/os/kind triple.
- * Defensive: returns 'unknown' values for empty or malformed input.
- */
-export function parseUserAgent(ua: string | null | undefined): ParsedUserAgent {
-  if (!ua || typeof ua !== 'string') {
-    return { browser: 'Sconosciuto', os: 'Sconosciuto', kind: 'unknown' };
+const savelyAndroidAgent = /^Savely Android · session [\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
+// Bowser's generic fallback may return an arbitrary product token as the name.
+const knownBrowsers = new Set([
+  ...Object.values(Bowser.BROWSER_MAP),
+  'Opera Touch', 'QQ Browser Lite', 'SlimerJS', 'Miui', 'PlayStation 4',
+]);
+
+export function parseUserAgent(ua: string | null | undefined, brand?: string | null): ParsedUserAgent {
+  const agent = ua?.trim();
+  if (!agent) return { browser: brand || null, os: null, kind: 'unknown' };
+  if (savelyAndroidAgent.test(agent)) {
+    return { browser: null, os: 'Android', kind: 'mobile', app: 'savely-android' };
   }
 
-  return {
-    browser: detectBrowser(ua),
-    os: detectOs(ua),
-    kind: detectKind(ua),
-  };
-}
+  const result = Bowser.parse(agent);
+  const name = result.browser.name;
+  const os = result.os.name || null;
+  const platform = result.platform.type;
+  let browser = name && knownBrowsers.has(name) ? name : null;
+  if (browser === 'Samsung Internet for Android') browser = 'Samsung Internet';
+  if (browser === 'Safari' && !/\bSafari\//i.test(agent)) browser = null;
+  if (browser === 'Android Browser' && !/\bAppleWebKit\//i.test(agent)) browser = null;
+  if (browser === 'Chrome' && os === 'Android' && /;\s*wv\b/i.test(agent)) browser = 'Android WebView';
+  if (brand && (!browser || browser === 'Chromium' || brand !== 'Chrome')) browser = brand;
 
-function detectBrowser(ua: string): string {
-  // Order matters: Edg must be checked before Chrome, OPR before Chrome, etc.
-  if (/edg\//i.test(ua)) return 'Microsoft Edge';
-  if (/opr\/|opera/i.test(ua)) return 'Opera';
-  if (/firefox|fxios/i.test(ua)) return 'Firefox';
-  if (/chrome|crios/i.test(ua)) return 'Chrome';
-  if (/safari/i.test(ua)) return 'Safari';
-  return 'Browser';
-}
-
-function detectOs(ua: string): string {
-  if (/windows nt/i.test(ua)) return 'Windows';
-  if (/android/i.test(ua)) return 'Android';
-  if (/iphone|ipad|ipod/i.test(ua)) return 'iOS';
-  if (/mac os x|macintosh/i.test(ua)) return 'macOS';
-  if (/linux/i.test(ua)) return 'Linux';
-  return 'Sconosciuto';
-}
-
-function detectKind(ua: string): DeviceKind {
-  if (/mobi|iphone|ipod|android.*mobile|windows phone/i.test(ua)) return 'mobile';
-  if (/ipad|tablet|android(?!.*mobile)/i.test(ua)) return 'mobile';
-  return 'desktop';
+  let kind: DeviceKind = 'unknown';
+  if (platform === 'mobile' || platform === 'tablet') kind = 'mobile';
+  if (platform === 'desktop') kind = 'desktop';
+  return { browser, os, kind };
 }
