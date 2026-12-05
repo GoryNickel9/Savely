@@ -164,11 +164,11 @@ Gestione del proprio account e dei dati (pagina suddivisa in sezioni dedicate):
 ### 🔐 Moduli specializzati (richiedono permesso)
 
 #### 🎲 Poker (permesso `poker`)
-Strumenti per chi gioca a poker e vuole tenere sotto controllo i costi e i traguardi:
-- **Next Cut** (`/poker/next-cut`): calcola **quanto manca** per raggiungere il prossimo "cut" (livello di guadagno). Combina la spesa mensile totale — derivata automaticamente dalla mediana delle transazioni degli ultimi 730 giorni + le spese manuali poker — con il **deal** (guadagno per mano/sessione) e il **profit/loss** accumulato, per indicare quanto ancora devi guadagnare.
-- **Guadagno Orario** (`/poker/hourly-earnings`): traccia il tuo guadagno per ora di gioco.
+Savely traccia guadagno orario e rakeback.
+- **Guadagno Orario** (`/poker/hourly-earnings`) calcola gli euro all'ora effettivi e attesi (EV). Applica il deal salvato fino a dicembre 2026 e il 100% da gennaio 2027, in base al mese registrato.
 - **Rakeback** (`/poker/rakeback`): monitoraggio del rakeback ricevuto nel tempo.
-- **Spese Manuali** (`/poker/manual-expenses`): registrazione di spese correlate al poker (es. buy-in, travel) con distinzione spese obbligatorie/facoltative; questi importi confluiscono nel calcolo del Next Cut.
+
+I dati di Next Cut e delle spese aggiuntive sono inclusi nell'esportazione dei dati personali.
 
 #### 🚬 Fumo (permesso `fumo`)
 Tracciamento dei costi del fumo e prodotti correlati, suddiviso in tre aree:
@@ -410,7 +410,7 @@ I permessi sono memorizzati come oggetto JSON nella tabella `profiles` e control
 | Permesso | Modulo abilitato |
 |----------|------------------|
 | `admin` | Admin Panel + tutti i moduli |
-| `poker` | Poker (Next Cut, Guadagno Orario, Rakeback, Spese) |
+| `poker` | Poker (Guadagno Orario, Rakeback) |
 | `fumo` | Fumo (Liquido Sigaretta, CBD, THC) |
 | `fire` | FIRE (Standard, Barista) |
 | `tcg` | TCG (Magic, Pokémon, Yu-Gi-Oh) |

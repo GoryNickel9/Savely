@@ -1,7 +1,8 @@
  
 import MainLayout from '@/components/layout/MainLayout';
 import { useAuth } from '@/hooks/useAuth';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -11,7 +12,7 @@ import { Trash2, Plus, Edit, Save, X, ArrowLeft } from 'lucide-react';
 import { calculateMedian } from '@/lib/statistics';
 import { useSupabaseData } from '@/hooks/useSupabaseData';
 import { useYearlyData } from '@/hooks/useYearlyData';
-import { parseAmount } from '@/lib/utils';
+import { parseAmount, parseLocalDate } from '@/lib/utils';
 import { useTranslation } from 'react-i18next';
 
 interface HourlyEarning {
@@ -37,13 +38,19 @@ interface YearlyData {
   medianHours: number;
 }
 
+const FIRST_YEAR_WITHOUT_DEAL = 2027;
+const DEFAULT_HISTORICAL_DEAL = 0.55;
+
+function dealForYear(year: number, historicalDeal: number): number {
+  return year < FIRST_YEAR_WITHOUT_DEAL ? historicalDeal : 1;
+}
+
 export default function PokerHourlyEarnings() {
   const { t } = useTranslation();
   const { user } = useAuth();
   
   const currentYear = new Date().getFullYear();
   
-  const [deal, setDeal] = useState<number | null>(null);
   const [newMonth, setNewMonth] = useState('');
   const [newHours, setNewHours] = useState('');
   const [newProfitLoss, setNewProfitLoss] = useState('');
@@ -61,31 +68,33 @@ export default function PokerHourlyEarnings() {
     ascending: false
   });
   
-  // Carica il deal dell'utente
-  useEffect(() => {
-    const loadDeal = async () => {
-      if (!user?.id) return;
-      
-      try {
-        const { data: dealData, error: dealError } = await supabase
-          .from('poker_next_cut')
-          .select('deal')
-          .eq('user_id', user.id)
-          .maybeSingle();
-        
-        if (!dealError && dealData && 'deal' in dealData) {
-          setDeal(dealData.deal as number);
-        } else {
-          setDeal(0.55);
-        }
-      } catch (error) {
-        console.error('Errore nel caricamento del deal:', error);
-        setDeal(0.55);
-      }
-    };
-    
-    loadDeal();
-  }, [user?.id]);
+  const userId = user?.id;
+  const { data: historicalDeal = DEFAULT_HISTORICAL_DEAL } = useQuery({
+    queryKey: ['poker-historical-deal', userId],
+    enabled: !!userId,
+    queryFn: async () => {
+      if (!userId) return DEFAULT_HISTORICAL_DEAL;
+
+      // Next Cut used the earliest record for users with more than one.
+      const { data, error } = await supabase
+        .from('poker_next_cut')
+        .select('deal')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: true })
+        .order('id', { ascending: true })
+        .limit(1)
+        .maybeSingle();
+
+      if (error) throw error;
+      return data?.deal ?? DEFAULT_HISTORICAL_DEAL;
+    },
+  });
+
+  const monthlyEarnings = earnings.filter(earning => earning.date.startsWith(`${currentYear}-`));
+  const monthlyDeal = dealForYear(currentYear, historicalDeal);
+  const editHoursPlayed = parseAmount(editHours || '0') / 60;
+  const editHourlyRate = editHoursPlayed > 0 ? (parseAmount(editProfitLoss || '0') / editHoursPlayed) * monthlyDeal : 0;
+  const editHourlyRateEv = editHoursPlayed > 0 ? (parseAmount(editNetWonEv || '0') / editHoursPlayed) * monthlyDeal : 0;
 
   // Usa useYearlyData per raggruppare i dati per anno
   const additionalFields = useMemo(() => ({
@@ -103,20 +112,20 @@ export default function PokerHourlyEarnings() {
   
   // Calcola i campi derivati per ogni anno
   const yearlyData: YearlyData[] = yearlyDataRaw.map((stat): YearlyData => {
-    const yearEarnings = earnings.filter(e => new Date(e.date).getFullYear().toString() === stat.year);
-    const hoursArray = yearEarnings.map(e => e.hours_played);
+    const hoursArray = stat.data.map(e => e.hours_played);
     const medianHours = calculateMedian(hoursArray);
     const totalHours = (stat.totalHours as number) || 0;
     const totalProfitLoss = (stat.totalProfitLoss as number) || 0;
     const totalNetWonEv = (stat.totalNetWonEv as number) || 0;
+    const yearlyDeal = dealForYear(Number(stat.year), historicalDeal);
     
     return {
       year: stat.year,
       totalHours,
       totalProfitLoss,
-      hourlyRate: totalHours > 0 ? totalProfitLoss / totalHours : 0,
+      hourlyRate: totalHours > 0 ? (totalProfitLoss / totalHours) * yearlyDeal : 0,
       totalNetWonEv,
-      hourlyRateEv: totalHours > 0 ? totalNetWonEv / totalHours : 0,
+      hourlyRateEv: totalHours > 0 ? (totalNetWonEv / totalHours) * yearlyDeal : 0,
       medianHours
     };
   });
@@ -335,7 +344,7 @@ export default function PokerHourlyEarnings() {
             <CardTitle>{t('Guadagni orari per mese nel {{year}}', { year: currentYear })}</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            {earnings.filter(e => new Date(e.date).getFullYear() === currentYear).length === 0 ? (
+            {monthlyEarnings.length === 0 ? (
               <div className="text-center py-12 text-muted-foreground">
                 {t('Nessun guadagno orario registrato')}
               </div>
@@ -354,13 +363,13 @@ export default function PokerHourlyEarnings() {
                     </tr>
                   </thead>
                   <tbody>
-                    {earnings.filter(e => new Date(e.date).getFullYear() === currentYear).map((earning, index) => (
+                    {monthlyEarnings.map((earning, index) => (
                       <tr
                         key={earning.id}
                         className={`border-t ${index % 2 === 0 ? 'bg-background' : 'bg-muted/20'}`}
                       >
                         <td className="py-3 px-4 font-medium">
-                          {new Date(earning.date).toLocaleDateString('it-IT', {
+                          {parseLocalDate(earning.date).toLocaleDateString('it-IT', {
                             month: 'long',
                             year: 'numeric'
                           })}
@@ -396,10 +405,10 @@ export default function PokerHourlyEarnings() {
                               />
                             </td>
                             <td className="text-right py-3 px-4 text-muted-foreground">
-                              €{((parseAmount(editProfitLoss || '0') / (parseAmount(editHours || '0') / 60) || 0) * (deal || 0.55)).toFixed(2)}
+                              €{editHourlyRate.toFixed(2)}
                             </td>
                             <td className="text-right py-3 px-4 text-muted-foreground">
-                              €{((parseAmount(editNetWonEv || '0') / (parseAmount(editHours || '0') / 60) || 0) * (deal || 0.55)).toFixed(2)}
+                              €{editHourlyRateEv.toFixed(2)}
                             </td>
                             <td className="text-center py-3 px-4">
                               <div className="flex justify-center gap-1">
@@ -433,11 +442,11 @@ export default function PokerHourlyEarnings() {
                             <td className="text-right py-3 px-4">
                               {Math.floor(earning.hours_played)}h {Math.round((earning.hours_played % 1) * 60).toString().padStart(2, '0')}m
                             </td>
-                            <td className={`text-right py-3 px-4 font-medium ${earning.hourly_rate * (deal || 0.55) >= 0 ? 'text-green-500' : 'text-red-500'}`}>
-                              €{(earning.hourly_rate * (deal || 0.55)).toFixed(2)}
+                            <td className={`text-right py-3 px-4 font-medium ${earning.hourly_rate * monthlyDeal >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+                              €{(earning.hourly_rate * monthlyDeal).toFixed(2)}
                             </td>
-                            <td className={`text-right py-3 px-4 font-medium ${earning.hourly_rate_ev * (deal || 0.55) >= 0 ? 'text-green-500' : 'text-red-500'}`}>
-                              €{(earning.hourly_rate_ev * (deal || 0.55)).toFixed(2)}
+                            <td className={`text-right py-3 px-4 font-medium ${earning.hourly_rate_ev * monthlyDeal >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+                              €{(earning.hourly_rate_ev * monthlyDeal).toFixed(2)}
                             </td>
                             <td className="text-center py-3 px-4">
                               <div className="flex justify-center gap-1">
@@ -515,11 +524,11 @@ export default function PokerHourlyEarnings() {
                         <td className="text-right py-3 px-4">
                           {Math.floor(data.medianHours)}h {Math.round((data.medianHours % 1) * 60).toString().padStart(2, '0')}m
                         </td>
-                        <td className={`text-right py-3 px-4 font-medium ${data.hourlyRate * (deal || 0.55) >= 0 ? 'text-green-500' : 'text-red-500'}`}>
-                          €{(data.hourlyRate * (deal || 0.55)).toFixed(2)}
+                        <td className={`text-right py-3 px-4 font-medium ${data.hourlyRate >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+                          €{data.hourlyRate.toFixed(2)}
                         </td>
-                        <td className={`text-right py-3 px-4 font-medium ${data.hourlyRateEv * (deal || 0.55) >= 0 ? 'text-green-500' : 'text-red-500'}`}>
-                          €{(data.hourlyRateEv * (deal || 0.55)).toFixed(2)}
+                        <td className={`text-right py-3 px-4 font-medium ${data.hourlyRateEv >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+                          €{data.hourlyRateEv.toFixed(2)}
                         </td>
                       </tr>
                     ))}

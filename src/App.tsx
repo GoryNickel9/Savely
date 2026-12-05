@@ -27,7 +27,6 @@ const Insights = lazy(() => import("./pages/Insights"));
 const Settings = lazy(() => import("./pages/Settings"));
 const Admin = lazy(() => import("./pages/Admin"));
 const Poker = lazy(() => import("./pages/Poker"));
-const PokerNextCut = lazy(() => import("./pages/PokerNextCut"));
 const PokerHourlyEarnings = lazy(() => import("./pages/PokerHourlyEarnings"));
 const PokerRakeback = lazy(() => import("./pages/PokerRakeback"));
 const Fumo = lazy(() => import("./pages/Fumo"));
@@ -129,7 +128,6 @@ function AppRoutes() {
       <Route path="/fumo/cbd" element={<PermissionRoute perm="fumo"><FumoCBD /></PermissionRoute>} />
       <Route path="/fumo/thc" element={<PermissionRoute perm="fumo"><FumoTHC /></PermissionRoute>} />
       <Route path="/poker" element={<PermissionRoute perm="poker"><Poker /></PermissionRoute>} />
-      <Route path="/poker/next-cut" element={<PermissionRoute perm="poker"><PokerNextCut /></PermissionRoute>} />
       <Route path="/poker/hourly-earnings" element={<PermissionRoute perm="poker"><PokerHourlyEarnings /></PermissionRoute>} />
       <Route path="/poker/rakeback" element={<PermissionRoute perm="poker"><PokerRakeback /></PermissionRoute>} />
       <Route path="/fire" element={<PermissionRoute perm="fire"><FIREIndex /></PermissionRoute>} />

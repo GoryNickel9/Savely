@@ -199,17 +199,6 @@ export interface PokerMonthlyExpense {
   updated_at: string;
 }
 
-export interface PokerNextCut {
-  id: string;
-  user_id: string;
-  name: string;
-  amount: number;
-  deal: number;
-  profit_loss: number;
-  created_at: string;
-  updated_at: string;
-}
-
 // ---------------------------------------------------------------------------
 // Couple Expenses feature types
 // ---------------------------------------------------------------------------
