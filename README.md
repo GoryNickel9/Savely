@@ -544,7 +544,7 @@ Su push/PR su `main` vengono eseguiti 5 gate paralleli (tutti su **Node 24**, Ac
 | **e2e** | `npm run e2e` (Playwright) — richiede i secrets `E2E_USER_EMAIL` / `E2E_USER_PASSWORD`; genera un report caricato come artifact |
 
 ### Deploy
-L'app è pronta per il deploy su **Vercel**: `vercel.json` gestisce i rewrite SPA (tutto a `index.html`, tranne `/api/*`) e gli security headers.
+`vercel.json` gestisce il fallback a `index.html` per le route SPA, esclude `/api/*` e `/assets/*` dal fallback e imposta gli header di sicurezza. I file JavaScript e CSS con hash in `/assets/` restano nella cache del browser per un anno.
 
 ### Email transazionali (Resend)
 Il reset password passa dalla route serverless `api/reset-password.ts` (Vercel Function): genera il recovery link con la Admin API di Supabase (`generateLink`) e invia l'email branded via **Resend**. Le altre email di Supabase Auth (conferma signup, cambio email) continuano a usare il canale SMTP configurato in Supabase.
