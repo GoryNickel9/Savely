@@ -16,7 +16,7 @@ La funzione usa `SECURITY INVOKER`, rispetta la RLS e filtra esplicitamente su `
 
 Un errore, una pagina vuota prima della fine, un conteggio cambiato o un ID duplicato interrompono il caricamento: un risultato parziale non viene salvato come storico completo. La cancellazione della query interrompe le richieste tramite `AbortSignal`.
 
-Patrimonio, Budget, grafici, insights e gli altri consumer mantengono la stessa API del hook e ricevono lo storico completo. La Dashboard continua a caricare questi movimenti per le altre viste; la card Saldo totale usa il risultato SQL indipendente.
+Budget, Grafici e Insights ricevono lo storico completo tramite lo stesso hook. La Dashboard carica questi movimenti per le altre viste e usa il risultato SQL separato per la card Saldo totale.
 
 ## Barre budget
 

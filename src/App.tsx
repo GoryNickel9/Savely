@@ -22,7 +22,6 @@ const ChartsIncomeExpense = lazy(() => import("./pages/ChartsIncomeExpense"));
 const ChartsExpense = lazy(() => import("./pages/ChartsExpense"));
 const ChartsIncome = lazy(() => import("./pages/ChartsIncome"));
 const Portfolio = lazy(() => import("./pages/Portfolio"));
-const NetWorth = lazy(() => import("./pages/NetWorth"));
 const Insights = lazy(() => import("./pages/Insights"));
 const Settings = lazy(() => import("./pages/Settings"));
 const Admin = lazy(() => import("./pages/Admin"));
@@ -121,7 +120,6 @@ function AppRoutes() {
       <Route path="/charts/expense" element={<PermissionRoute><ChartsExpense /></PermissionRoute>} />
       <Route path="/charts/income" element={<PermissionRoute><ChartsIncome /></PermissionRoute>} />
       <Route path="/portfolio" element={<PermissionRoute><Portfolio /></PermissionRoute>} />
-      <Route path="/net-worth" element={<PermissionRoute><NetWorth /></PermissionRoute>} />
       <Route path="/insights" element={<PermissionRoute><Insights /></PermissionRoute>} />
       <Route path="/fumo" element={<PermissionRoute perm="fumo"><Fumo /></PermissionRoute>} />
       <Route path="/fumo/liquido-sigaretta" element={<PermissionRoute perm="fumo"><FumoLiquidoSigaretta /></PermissionRoute>} />

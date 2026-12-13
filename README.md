@@ -2,7 +2,7 @@
 
 > La tua finanza personale semplificata.
 
-Web application completa per la gestione delle finanze personali: transazioni, budget, portafoglio di investimento, spese ricorrenti, insights automatici, patrimonio storico, statistiche e una serie di moduli specializzati (poker, fumo, FIRE, collezioni TCG e libreria, budget familiare). Costruita con **React + TypeScript + Vite** e backend su **Supabase**. Interfaccia localizzata in **italiano e inglese**, esperienze desktop e mobile-first con **navigazione bottom** e installabile come **PWA**.
+Web application completa per la gestione delle finanze personali: transazioni, budget, portafoglio di investimento, spese ricorrenti, insights automatici, statistiche e una serie di moduli specializzati (poker, fumo, FIRE, collezioni TCG e libreria, budget familiare). Costruita con **React + TypeScript + Vite** e backend su **Supabase**. Interfaccia localizzata in **italiano e inglese**, esperienze desktop e mobile-first con **navigazione bottom** e installabile come **PWA**.
 
 ---
 
@@ -31,7 +31,7 @@ Web application completa per la gestione delle finanze personali: transazioni, b
 
 ## Panoramica
 
-Savely è un'applicazione multi-modulo orientata alla finanza personale. Ogni utente autenticato ha accesso a un set di funzionalità base (dashboard, transazioni, budget, portfolio, patrimonio, insights, grafici) e può ottenere accesso a moduli specializzati tramite un **sistema di permessi granulari** gestito a livello di profilo.
+Savely è un'applicazione multi-modulo orientata alla finanza personale. Ogni utente autenticato ha accesso a un set di funzionalità base (dashboard, transazioni, budget, portfolio, insights, grafici) e può ottenere accesso a moduli specializzati tramite un **sistema di permessi granulari** gestito a livello di profilo.
 
 L'app è una **single-page application** con autenticazione Supabase, stato server-side gestito con TanStack Query, UI in Tailwind + shadcn/ui, grafici con Recharts e persistenza su database PostgreSQL (Supabase) con Row Level Security. Tutte le route sono **lazy-loaded** (code splitting) e il data fetching passa esclusivamente da custom hooks su React Query.
 
@@ -125,13 +125,6 @@ Analisi visiva delle tue entrate e uscite, suddivisa in tre sezioni:
 - **Analisi Entrate** (`/charts/income`): come sopra, ma sulle entrate.
 
 Tutti i grafici supportano filtri temporali (tutto, anno, mese, da una data, tra due date) e l'aggregazione mensile.
-
-#### 💰 Patrimonio (`/net-worth`)
-Tracciamento storico del **Patrimonio Netto** nel tempo:
-- **Storico giornaliero** popolato da uno snapshot notturno (cron pg_cron `snapshot-net-worth-daily`, alle 01:05 UTC) che ricalcola il patrimonio per ogni utente. Un backfill one-shot ha pre-popolato lo storico dal 2024-01-01.
-- **Formula** (centralizzata in `src/lib/netWorth.ts` e replicata in SQL): cashflow (entrate − uscite di sempre) + P&L realizzato delle posizioni di investimento aperte (escluse liquidità, immobili e "altro") + valore degli immobili scontato del 25%.
-- **Composizione** del patrimonio in card separate (cashflow, P&L investimenti, immobili scontati) e variazione % rispetto al primo punto del periodo visibile.
-- La card "Patrimonio Netto" in Dashboard è cliccabile e porta a questa pagina.
 
 #### 💡 Insights (`/insights`)
 Segnali automatici generati dai tuoi dati finanziari, senza query aggiuntive (tutto derivato dai dati già in cache):
@@ -277,7 +270,7 @@ Savely/
 │   │   ├── fire/            #   Standard/Barista FIRE
 │   │   ├── tcg/             #   Magic / Pokémon / Yu-Gi-Oh
 │   │   ├── libreria/        #   Libri / Fumetti / Manga
-│   │   └── ...              #   Dashboard, Transactions, Insights, Portfolio, NetWorth, ecc.
+│   │   └── ...              #   Dashboard, Transactions, Insights, Portfolio, ecc.
 │   ├── test/                # setup Vitest (jest-dom, polyfill)
 │   ├── types/               # tipi condivisi (import)
 │   ├── App.tsx              # router + route guards (lazy)
@@ -302,7 +295,7 @@ Savely/
 
 ### Route guard
 
-L'app usa un'unica guard `PermissionRoute`: senza prop `perm` richiede solo l'autenticazione (Dashboard, Transazioni, Uscite Ricorrenti, Budget, Categorie, Portfolio, Patrimonio, Grafici, Insights, Impostazioni); con `perm="poker|fumo|fire|tcg|libreria|couple_expenses|admin"` richiede anche il permesso corrispondente. Le rotte pubbliche (`/auth`, `/auth/callback`, `/reset-password`, `/privacy`, `/cookies`, `/terms`, NotFound) non sono protette.
+L'app usa un'unica guard `PermissionRoute`: senza prop `perm` richiede solo l'autenticazione (Dashboard, Transazioni, Uscite Ricorrenti, Budget, Categorie, Portfolio, Grafici, Insights, Impostazioni); con `perm="poker|fumo|fire|tcg|libreria|couple_expenses|admin"` richiede anche il permesso corrispondente. Le rotte pubbliche (`/auth`, `/auth/callback`, `/reset-password`, `/privacy`, `/cookies`, `/terms`, NotFound) non sono protette.
 
 ### Note su qualità e performance
 
@@ -498,7 +491,7 @@ EUR, USD, GBP, CHF, JPY, CNY, IDR — con conversione automatica in EUR.
 Il progetto ha due livelli di test.
 
 ### Unit test (Vitest + Testing Library, ambiente jsdom)
-Funzioni pure in `src/lib/*.test.ts` (calcoli finanziari FIRE/net worth/statistiche, insights/anomaly detection, parsing CSV, sicurezza coppia, validazione password e MFA, parsing user-agent, detection ricorrenze, sicurezza degli import) **e hook critici** in `src/hooks/*.test.tsx` (`usePermissions`, `useSupabaseData`), più uno smoke test i18n.
+Funzioni pure in `src/lib/*.test.ts` (calcoli finanziari FIRE/statistiche, insights/anomaly detection, parsing CSV, sicurezza coppia, validazione password e MFA, parsing user-agent, detection ricorrenze, sicurezza degli import) **e hook critici** in `src/hooks/*.test.tsx` (`usePermissions`, `useSupabaseData`), più uno smoke test i18n.
 
 ```bash
 npm test          # run singolo
