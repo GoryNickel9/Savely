@@ -1315,9 +1315,27 @@ export type Database = {
       }
     }
     Views: {
+      couple_category_links: {
+        Row: {
+          connection_id: string
+          couple_category_name: string
+          personal_category_id: string | null
+          link_kind: "manual" | "automatic" | "missing"
+        }
+        Relationships: []
+      }
+      personal_transactions: {
+        Row: Database["public"]["Tables"]["transactions"]["Row"] & {
+          shared_name: string | null
+          shared_icon: string | null
+          category: Json | null
+        }
+        Relationships: []
+      }
       shared_expenses_view: {
         Row: {
           category_icon: string | null
+          personal_category_id: string | null
           connection_id: string | null
           couple_category_name: string | null
           created_at: string | null

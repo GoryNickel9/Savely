@@ -205,7 +205,10 @@ Per gestire le finanze condivise con un partner:
 - **Accoppiamento**: sistema di invito/accettazione (richiesta → connessione) tra due utenti.
 - **Spese condivise**: una transazione può essere condivisa con il partner con **due modalità di divisione**: 50/50 (predefinito) oppure **importi personalizzati** (quota tua / quota partner esplicite); il partner vede l'importo, la valuta, la descrizione, la data e l'icona della categoria di origine, senza il nome o l'ID della categoria personale del creatore.
 - **Budget condiviso** (`/couple-budget`): budget mensili per "categoria di coppia" (nome testuale condiviso, non legato ai category_id personali).
-- **Icone delle categorie**: prima l'icona della categoria di spesa personale con lo stesso nome, ignorando maiuscole e spazi esterni; altrimenti l'icona dell'ultima spesa condivisa valida. Per nomi senza corrispondenza o metadati viene mostrata una cartella. La view espone l'icona, senza aggiungere nome o ID della categoria personale del partner.
+- **Accoppia categoria** mostra quante categorie condivise restano da abbinare. Il filtro “Solo da accoppiare” le elenca. Il pulsante è disponibile solo sul web.
+- Savely associa ogni nome condiviso a una sola categoria di spesa personale attiva, ignorando maiuscole e spazi esterni. Se ci sono più corrispondenze, scegli quale usare. Una scelta manuale prevale e segue l’ID della categoria anche se la rinomini. “Ripristina abbinamento automatico” rimuove la scelta.
+- L’abbinamento è privato e vale per quella coppia, anche sulle spese passate. Le tue transazioni conservano la categoria originale. Le quote ricevute senza abbinamento mostrano nome e icona condivisi quando disponibili. Android dalla 1.0.15 legge le modifiche al successivo caricamento dei dati.
+- Supabase risolve i nomi in `couple_category_links` e conserva le preferenze in `category_mappings` con origine `couple:<connection_id>`. La vista `shared_expenses_view` espone l’ID personale del lettore. Dashboard, grafici, budget, Insights e previsioni web leggono `personal_transactions`, che conta solo la quota individuale. Test SQL su database vuoto con `psql -f supabase/tests/couple_category_links.sql`.
 - **Suggerimento basato sui dati**: spesa media mensile condivisa calcolata sugli storici.
 - **Audit log immutabile** di tutte le azioni sulla connessione (creazione, revoca, ecc.).
 

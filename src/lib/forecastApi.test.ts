@@ -27,11 +27,11 @@ beforeEach(() => {
     if (occasional && !offset) {
       if (path.pathname.endsWith('categories')) return Response.json([{ id: 'dentist', user_id: owner, type: 'expense', spending_pattern: 'occasional', deleted_at: null }]);
       if (path.pathname.endsWith('budgets')) return Response.json([{ id: 'b', user_id: owner, category_id: 'dentist', amount: 25, currency: 'EUR' }]);
-      if (path.pathname.endsWith('transactions')) return Response.json(['2025-11-01', '2026-05-01', '2026-10-15'].map((date, index) => ({
+      if (path.pathname.endsWith('/personal_transactions')) return Response.json(['2025-11-01', '2026-05-01', '2026-10-15'].map((date, index) => ({
         id: `t${index}`, user_id: owner, date, type: 'expense', amount: 100, currency: 'EUR', description: null, category_id: 'dentist', deleted_at: null,
       })));
     }
-    if (path.pathname.endsWith('transactions') && (!offset || duplicate)) {
+    if (path.pathname.endsWith('/personal_transactions') && (!offset || duplicate)) {
       const count = pages ? 500 : 1;
       return Response.json(Array.from({ length: count }, (_, index) => ({ id: `t${offset + index}`, user_id: badOwner ? 'other' : owner,
         date: '2026-05-01', amount: 1, currency: 'EUR', type: 'expense', category_id: null, description: null, deleted_at: null,

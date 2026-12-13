@@ -52,9 +52,17 @@ export default function CategoryAnalysisChart({
   totalColorClass,
 }: CategoryAnalysisChartProps) {
   const { t } = useTranslation();
-  const { transactions } = useTransactions();
+  const { transactions } = useTransactions('personal');
   const { expenseCategories, incomeCategories } = useCategories();
-  const categories = type === 'expense' ? expenseCategories : incomeCategories;
+  const categories = useMemo(() => {
+    const catalog = new Map((type === 'expense' ? expenseCategories : incomeCategories).map(c => [c.id, c]));
+    for (const row of transactions) {
+      if (row.type === type && row.category && row.category.id.startsWith('shared:')) {
+        catalog.set(row.category.id, row.category);
+      }
+    }
+    return [...catalog.values()];
+  }, [type, expenseCategories, incomeCategories, transactions]);
 
   const [filterMode, setFilterMode] = useState<FilterMode>('year');
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear().toString());

@@ -80,8 +80,8 @@ export function useCouplePairStatus() {
     enabled,
   });
 
-  const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: ['couple_status'] });
+  const invalidate = () => Promise.all(['couple_status', 'transactions', 'spending-forecast', 'shared_expenses', 'couple_category_links']
+    .map(key => queryClient.invalidateQueries({ queryKey: [key] })));
 
   // ------------------------------------------------------------------
   // Send request: look up partner by couple_code, then insert request

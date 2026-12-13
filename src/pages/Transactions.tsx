@@ -266,17 +266,19 @@ export default function Transactions() {
   const filteredPartnerShared = useMemo(() => {
     if (!permissions?.couple_expenses || !connection) return [];
     return partnerSharedExpenses.filter(se => {
-      if (!isInPeriod(se.date)) return false;
+      if (se.tx_deleted_at || !isInPeriod(se.date)) return false;
+      if (filterCategoryId !== 'all' && se.personal_category_id !== filterCategoryId) return false;
       if (categorySearch.trim()) {
         const search = categorySearch.toLowerCase();
         const desc = se.description?.toLowerCase() || '';
         const cat = se.couple_category_name?.toLowerCase() || '';
-        if (!desc.includes(search) && !cat.includes(search)) return false;
+        const personal = expenseCategories.find(c => c.id === se.personal_category_id)?.name.toLowerCase();
+        if (!desc.includes(search) && !cat.includes(search) && !personal?.includes(search)) return false;
       }
       return true;
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [partnerSharedExpenses, filterPeriod, filterStartDate, filterEndDate, categorySearch, selectedYear, permissions?.couple_expenses, connection]);
+  }, [partnerSharedExpenses, expenseCategories, filterCategoryId, filterPeriod, filterStartDate, filterEndDate, categorySearch, selectedYear, permissions?.couple_expenses, connection]);
 
   // Unified display items (own transactions + partner shared), sorted by date desc
   type OwnItem = { kind: 'own'; tx: Transaction; sharedId?: string; creatorShare?: number; totalAmount?: number };
@@ -626,16 +628,17 @@ export default function Transactions() {
 
             /* ---- Partner shared expense ---- */
             const se = item.se;
+            const personal = expenseCategories.find(c => c.id === se.personal_category_id);
             const seCurrency = se.currency as CurrencyCode;
             const shareEur = se.my_share_amount * (se.exchange_rate_eur ?? 1);
             const isArchived = !!connection?.revoked_at;
             return (
               <div key={`se-${se.id}`} className="flex items-center justify-between p-4 bg-rose-500/5">
                 <div className="flex items-center gap-3">
-                  <span className="text-2xl">{se.category_icon || '💑'}</span>
+                  <span className="text-2xl">{personal?.icon || se.category_icon || '💑'}</span>
                   <div>
                     <div className="flex items-center gap-2">
-                      <p className="font-medium">{se.couple_category_name || t('Spesa condivisa')}</p>
+                      <p className="font-medium">{personal?.name || se.couple_category_name || t('Spesa condivisa')}</p>
                       <Badge variant="secondary" className="bg-rose-500/10 text-rose-400 border-rose-500/20 text-xs gap-1">
                         <HeartHandshake className="w-3 h-3" />
                         {isArchived ? t('Archiviata') : t('Dal partner')}

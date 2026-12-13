@@ -21,7 +21,7 @@ export default function Budget() {
   const { t } = useTranslation();
   const { budgets, createBudget, updateBudget, deleteBudget } = useBudgets();
   const { expenseCategories } = useCategories();
-  const { transactions } = useTransactions();
+  const { transactions } = useTransactions('personal');
   const [open, setOpen] = useState(false);
   const [categoryId, setCategoryId] = useState('');
   const [amount, setAmount] = useState('');

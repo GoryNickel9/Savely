@@ -13,6 +13,7 @@ export interface SharedExpenseViewRow {
   created_by: string;
   couple_category_name: string | null;
   category_icon?: string | null;
+  personal_category_id?: string | null;
   split_percentage: number;
   split_mode: 'equal' | 'custom';
   partner_amount: number | null;
@@ -37,7 +38,7 @@ export function useSharedExpenses(connectionId: string | null) {
   const queryClient = useQueryClient();
 
   // ------------------------------------------------------------------
-  // Query: reads from the shared_expenses_view (no category_id exposed)
+  // Query: reads from the shared_expenses_view (only the current reader’s personal category ID)
   // ------------------------------------------------------------------
   const { data: sharedExpenses = [], isLoading } = useQuery({
     queryKey: ['shared_expenses', connectionId, user?.id],
@@ -55,6 +56,9 @@ export function useSharedExpenses(connectionId: string | null) {
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ['shared_expenses'] });
+    queryClient.invalidateQueries({ queryKey: ['couple_category_links'] });
+    queryClient.invalidateQueries({ queryKey: ['transactions'] });
+    queryClient.invalidateQueries({ queryKey: ['spending-forecast'] });
     queryClient.invalidateQueries({ queryKey: ['couple_statistics'] });
   };
 

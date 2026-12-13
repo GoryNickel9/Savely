@@ -25,7 +25,7 @@ export function useInsights() {
     const timer = setInterval(() => setDate(todayLocalISO()), 60_000);
     return () => clearInterval(timer);
   }, []);
-  const { transactions, isLoading: txLoading, isError: txError } = useTransactions();
+  const { transactions, isLoading: txLoading, isError: txError } = useTransactions('personal');
   const { budgets, isLoading: budgetLoading, isError: budgetError } = useBudgets();
   const { assets, isLoading: portfolioLoading, isError: portfolioError } = usePortfolio();
   const { data: netWorthHistory, isLoading: netWorthLoading, isError: netWorthError } = useNetWorthHistory();

@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router';
 import MainLayout from '@/components/layout/MainLayout';
@@ -17,19 +17,19 @@ import { Plus, Edit2, Trash2, HeartHandshake } from 'lucide-react';
 import { toast } from 'sonner';
 import { getAverageMonthlySpendingShared } from '@/lib/coupleExpenses';
 import { parseAmount } from '@/lib/utils';
-import type { Category } from '@/lib/types';
+import { CoupleCategoryDialog } from '@/components/CoupleCategoryDialog';
+import { useCoupleCategoryLinks } from '@/hooks/useCoupleCategoryLinks';
 import { REGULAR_SPENDING_DAYS, OCCASIONAL_SPENDING_DAYS } from '@/lib/spendingWindow';
-
-function categoryDays(name: string | null, categories: Category[]) {
-  const category = categories.find(row => !row.deleted_at && row.type === 'expense'
-    && row.name.trim().toLocaleLowerCase('it') === name?.trim().toLocaleLowerCase('it'));
-  return category?.spending_pattern === 'occasional' ? OCCASIONAL_SPENDING_DAYS : REGULAR_SPENDING_DAYS;
-}
 
 export default function CoupleBudget() {
   const { t } = useTranslation();
   const { connection, isLoading: statusLoading } = useCouplePairStatus();
-  const { categories } = useCategories();
+  const { expenseCategories, isLoading: categoriesLoading, isError: categoriesError, refetch } = useCategories();
+  const links = useCoupleCategoryLinks(connection?.revoked_at ? undefined : connection?.id);
+  const linked = useMemo(() => {
+    const byId = new Map(expenseCategories.map(c => [c.id, c]));
+    return new Map(links.query.data?.map(row => [row.couple_category_name, byId.get(row.personal_category_id ?? '')]));
+  }, [links.query.data, expenseCategories]);
   const { sharedExpenses, isLoading: expensesLoading } = useSharedExpenses(connection?.id ?? null);
   const { budgets, availableCategories, isLoading: budgetsLoading, createBudget, updateBudget, deleteBudget } =
     useCoupleBudgets(connection?.id ?? null, sharedExpenses);
@@ -56,14 +56,20 @@ export default function CoupleBudget() {
     [budgets]
   );
 
+  const icon = (name: string) => linked.get(name)?.icon || getCoupleCategoryIcon(name, [], sharedExpenses);
+
+  const daysFor = useCallback((name: string | null) =>
+    name && linked.get(name)?.spending_pattern === 'occasional'
+      ? OCCASIONAL_SPENDING_DAYS : REGULAR_SPENDING_DAYS, [linked]);
+
   // Totals
   const totals = useMemo(() => {
     const totalExpected = budgets.reduce((s, b) => s + Number(b.amount), 0);
     const names = new Set(sharedExpenses.filter(row => !row.tx_deleted_at).map(row => row.couple_category_name));
     const reference = new Date();
-    const totalActual = [...names].reduce((sum, name) => sum + getAverageMonthlySpendingShared(sharedExpenses, name, reference, categoryDays(name, categories)), 0);
+    const totalActual = [...names].reduce((sum, name) => sum + getAverageMonthlySpendingShared(sharedExpenses, name, reference, daysFor(name)), 0);
     return { totalExpected, totalActual, difference: totalActual - totalExpected };
-  }, [budgets, sharedExpenses, categories]);
+  }, [budgets, sharedExpenses, daysFor]);
 
   // Guard: no connection → redirect to settings (after all hooks)
   if (!isLoading && !connection) {
@@ -126,51 +132,57 @@ export default function CoupleBudget() {
             </p>
           </div>
 
-          {!isArchived && (
-            <Dialog open={open} onOpenChange={setOpen}>
-              <DialogTrigger asChild>
-                <Button disabled={freeCategories.length === 0}>
-                  <Plus className="w-4 h-4 mr-2" />
-                  {t('Nuovo Budget')}
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>{t('Nuovo Budget Familiare')}</DialogTitle>
-                </DialogHeader>
-                <form onSubmit={handleCreate} className="space-y-4">
-                  <div>
-                    <label className="text-sm text-muted-foreground mb-1 block">{t('Categoria condivisa')}</label>
-                    {freeCategories.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">
-                        {t('Nessuna categoria disponibile. Condividi prima delle spese.')}
-                      </p>
-                    ) : (
-                      <Select value={categoryName} onValueChange={setCategoryName}>
-                        <SelectTrigger><SelectValue placeholder={t('Seleziona categoria')} /></SelectTrigger>
-                        <SelectContent>
-                          {freeCategories.map(cat => (
-                            <SelectItem key={cat} value={cat}><span aria-hidden>{getCoupleCategoryIcon(cat, categories, sharedExpenses)}</span> {cat}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
-                  </div>
-                  <Input
-                    type="number"
-                    step="0.01"
-                    placeholder={t('Importo mensile (€)')}
-                    value={amount}
-                    onChange={e => setAmount(e.target.value)}
-                    required
-                  />
-                  <Button type="submit" className="w-full" disabled={!categoryName || createBudget.isPending}>
-                    {createBudget.isPending ? t('Creazione...') : t('Crea Budget')}
+          <div className="flex flex-wrap gap-2">
+            {connection && !isArchived && (
+              <CoupleCategoryDialog links={links} categories={expenseCategories}
+                loading={categoriesLoading} failed={categoriesError} retry={() => void refetch()} />
+            )}
+            {!isArchived && (
+              <Dialog open={open} onOpenChange={setOpen}>
+                <DialogTrigger asChild>
+                  <Button disabled={freeCategories.length === 0}>
+                    <Plus className="w-4 h-4 mr-2" />
+                    {t('Nuovo Budget')}
                   </Button>
-                </form>
-              </DialogContent>
-            </Dialog>
-          )}
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>{t('Nuovo Budget Familiare')}</DialogTitle>
+                  </DialogHeader>
+                  <form onSubmit={handleCreate} className="space-y-4">
+                    <div>
+                      <label className="text-sm text-muted-foreground mb-1 block">{t('Categoria condivisa')}</label>
+                      {freeCategories.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">
+                          {t('Nessuna categoria disponibile. Condividi prima delle spese.')}
+                        </p>
+                      ) : (
+                        <Select value={categoryName} onValueChange={setCategoryName}>
+                          <SelectTrigger><SelectValue placeholder={t('Seleziona categoria')} /></SelectTrigger>
+                          <SelectContent>
+                            {freeCategories.map(cat => (
+                              <SelectItem key={cat} value={cat}><span aria-hidden>{icon(cat)}</span> {cat}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                    </div>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      placeholder={t('Importo mensile (€)')}
+                      value={amount}
+                      onChange={e => setAmount(e.target.value)}
+                      required
+                    />
+                    <Button type="submit" className="w-full" disabled={!categoryName || createBudget.isPending}>
+                      {createBudget.isPending ? t('Creazione...') : t('Crea Budget')}
+                    </Button>
+                  </form>
+                </DialogContent>
+              </Dialog>
+            )}
+          </div>
         </div>
 
         {/* Loading */}
@@ -222,14 +234,14 @@ export default function CoupleBudget() {
                 </div>
               )
             ) : sortedBudgets.map(b => {
-              const averageSpent = getAverageMonthlySpendingShared(sharedExpenses, b.couple_category_name, new Date(), categoryDays(b.couple_category_name, categories));
+              const averageSpent = getAverageMonthlySpendingShared(sharedExpenses, b.couple_category_name, new Date(), daysFor(b.couple_category_name));
               const percent = b.amount > 0 ? Math.min((averageSpent / Number(b.amount)) * 100, 100) : 0;
               const isOver = averageSpent > Number(b.amount);
               return (
                 <div key={b.id} className="glass rounded-xl p-6">
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-3">
-                      <span className="text-2xl" aria-hidden>{getCoupleCategoryIcon(b.couple_category_name, categories, sharedExpenses)}</span>
+                      <span className="text-2xl" aria-hidden>{icon(b.couple_category_name)}</span>
                       <span className="font-medium">{b.couple_category_name}</span>
                     </div>
                     <div className="flex items-center gap-3">

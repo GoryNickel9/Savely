@@ -66,7 +66,7 @@ export async function getForecast(req: VercelRequest, now = new Date()) {
     }
   }
   const [transactions, budgets, recurring, categories] = await Promise.all([
-    rows('transactions', 'id,user_id,type,amount,currency,exchange_rate_eur,date,description,category_id,deleted_at,updated_at'),
+    rows('personal_transactions', 'id,user_id,type,amount,currency,exchange_rate_eur,date,description,category_id,deleted_at,updated_at'),
     rows('budgets', 'id,user_id,category_id,amount,currency,updated_at'),
     rows('recurring_expenses', 'id,user_id,category_id,name,amount,currency,frequency,next_due_date,is_active,week_interval,deleted_at,updated_at'),
     rows('categories', 'id,user_id,type,spending_pattern,deleted_at'),

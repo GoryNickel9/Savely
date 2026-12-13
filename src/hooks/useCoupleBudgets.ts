@@ -58,8 +58,10 @@ export function useCoupleBudgets(
     return [...new Set(names)].sort();
   }, [sharedExpenses]);
 
-  const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: ['couple_budgets'] });
+  const invalidate = () => Promise.all([
+    queryClient.invalidateQueries({ queryKey: ['couple_budgets'] }),
+    queryClient.invalidateQueries({ queryKey: ['couple_category_links'] }),
+  ]);
 
   // ------------------------------------------------------------------
   // Create

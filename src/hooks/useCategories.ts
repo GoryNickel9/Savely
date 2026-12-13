@@ -7,7 +7,7 @@ export function useCategories() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
-  const { data: categories = [], isLoading, refetch } = useQuery({
+  const { data: categories = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['categories', user?.id],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -23,6 +23,12 @@ export function useCategories() {
     enabled: !!user,
   });
 
+  const invalidate = () => {
+    for (const key of ['categories', 'budgets', 'statistics', 'couple_category_links', 'shared_expenses', 'transactions', 'spending-forecast']) {
+      void queryClient.invalidateQueries({ queryKey: [key] });
+    }
+  };
+
   const createCategory = useMutation({
     mutationFn: async (category: { name: string; icon: string; color: string; type: TransactionType; spending_pattern?: SpendingPattern }) => {
       if (!user) throw new Error('Not authenticated');
@@ -36,13 +42,7 @@ export function useCategories() {
       }
       return data;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['categories'] });
-      queryClient.invalidateQueries({ queryKey: ['budgets'] });
-      queryClient.invalidateQueries({ queryKey: ['spending-forecast'] });
-      queryClient.invalidateQueries({ queryKey: ['transactions'] });
-      queryClient.invalidateQueries({ queryKey: ['statistics'] });
-    },
+    onSuccess: invalidate,
   });
 
   const updateCategory = useMutation({
@@ -55,13 +55,7 @@ export function useCategories() {
         .eq('user_id', user!.id);
       if (error) throw error;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['categories'] });
-      queryClient.invalidateQueries({ queryKey: ['budgets'] });
-      queryClient.invalidateQueries({ queryKey: ['spending-forecast'] });
-      queryClient.invalidateQueries({ queryKey: ['transactions'] });
-      queryClient.invalidateQueries({ queryKey: ['statistics'] });
-    },
+    onSuccess: invalidate,
   });
 
   const deleteCategory = useMutation({
@@ -98,11 +92,7 @@ export function useCategories() {
 
       return data;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['categories'] });
-      queryClient.invalidateQueries({ queryKey: ['transactions'] });
-      queryClient.invalidateQueries({ queryKey: ['statistics'] });
-    },
+    onSuccess: invalidate,
   });
 
   const incomeCategories = categories.filter(c => c.type === 'income');
@@ -113,6 +103,7 @@ export function useCategories() {
     incomeCategories,
     expenseCategories,
     isLoading,
+    isError,
     createCategory,
     updateCategory,
     deleteCategory,

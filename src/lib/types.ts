@@ -250,9 +250,11 @@ export type SplitMode = 'equal' | 'custom';
 
 /**
  * Row returned by shared_expenses_view.
- * Safe projection: includes amount/currency/description/date but NOT category_id.
+ * Only the reader’s own category ID may appear in this projection.
  */
 export interface SharedExpenseView extends SharedExpense {
+  personal_category_id: string | null;
+  category_icon: string | null;
   total_amount: number;
   my_share_amount: number;
   partner_share_amount: number;

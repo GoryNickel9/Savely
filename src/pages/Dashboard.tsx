@@ -19,21 +19,10 @@ import {
 import { useTransactions } from '@/hooks/useTransactions';
 import { useBudgets } from '@/hooks/useBudgets';
 import { useTransactionBalance } from '@/hooks/useTransactionBalance';
-import { useCouplePairStatus } from '@/hooks/useCouplePairStatus';
-import { useSharedExpenses } from '@/hooks/useSharedExpenses';
-import { useAuth } from '@/hooks/useAuth';
-import { withPersonalSharedExpenses } from '@/lib/sharedExpenseTransactions';
 
 export default function Dashboard() {
   const { t } = useTranslation();
-  const { transactions } = useTransactions();
-  const { user } = useAuth();
-  const { connection } = useCouplePairStatus();
-  const { sharedExpenses } = useSharedExpenses(connection?.id ?? null);
-  const personalTransactions = useMemo(
-    () => withPersonalSharedExpenses(transactions, sharedExpenses, user?.id),
-    [transactions, sharedExpenses, user?.id],
-  );
+  const { transactions: personalTransactions } = useTransactions('personal');
   const { budgets } = useBudgets();
 
   const [selection, setSelection] = useState<PeriodSelection>({ preset: 'mese-corrente' });

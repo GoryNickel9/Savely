@@ -50,7 +50,11 @@ async function fixtures(page: Page, language = 'it') {
     else if (path.endsWith('/auth/v1/logout')) { otherActive = false; body = {}; }
     else if (path.endsWith('/rest/v1/profiles')) body = { id: 'profile', user_id: userId, permissions: { couple_expenses: true }, couple_code: 'ABCDEFGH', default_currency: 'EUR', language, full_name: 'Fixture' };
     else if (path.endsWith('/rest/v1/categories')) body = categories;
-    else if (path.endsWith('/rest/v1/transactions')) body = transactions;
+    else if (path.endsWith('/rest/v1/transactions') || path.endsWith('/rest/v1/personal_transactions')) body = transactions;
+    else if (path.endsWith('/rest/v1/couple_category_links')) body = [
+      { couple_category_name: 'Cibo', personal_category_id: 'food', link_kind: 'automatic' },
+      { couple_category_name: 'Vacanze insieme', personal_category_id: null, link_kind: 'missing' },
+    ];
     else if (path.endsWith('/rest/v1/budgets')) body = budgets;
     else if (path.endsWith('/rest/v1/couple_connections')) body = { id: 'connection', user_a: userId, user_b: 'partner', revoked_at: null };
     else if (path.endsWith('/rest/v1/couple_budgets')) body = ['Cibo', 'Vacanze insieme'].map((name, index) => ({ id: `family-${index}`, connection_id: 'connection', couple_category_name: name, amount: 300, currency: 'EUR' }));
@@ -105,7 +109,7 @@ test('personal budgets and the dashboard use the arithmetic monthly mean includi
   const history = ['2026-08-01', '2026-09-01', '2026-10-01'].map((date, index) => ({ ...transactions[0], id: `history-${index}`, date, amount: index === 2 ? 1000 : 100 }));
   await page.route('https://*.supabase.co/rest/v1/categories?*', route => route.fulfill({ json: [categories[0]] }));
   await page.route('https://*.supabase.co/rest/v1/budgets?*', route => route.fulfill({ json: [{ ...budgets[0], amount: 400 }] }));
-  await page.route('https://*.supabase.co/rest/v1/transactions?*', route => route.fulfill({ json: history,
+  await page.route('https://*.supabase.co/rest/v1/personal_transactions?*', route => route.fulfill({ json: history,
     headers: { 'content-range': '0-2/3', 'access-control-expose-headers': 'content-range' } }));
   await page.route('**/api/spending-forecast', route => route.fulfill({ json: { ...forecast, budgetSpending: budgetSpending(history as unknown as Transaction[], [{ ...budgets[0], amount: 400 }] as unknown as Budget[], categories as unknown as Category[], '2026-11-01') } }));
   await page.goto('/budget');
@@ -228,3 +232,70 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 375, height: 812 
     await expect(trigger).toBeFocused();
   });
 }
+
+test('mobile web saves, reloads and removes a private category link', async ({ page }, info) => {
+  await fixtures(page);
+  await page.setViewportSize({ width: 375, height: 760 });
+  let manual: string | null = null;
+  let reject = true;
+  await page.route('https://*.supabase.co/rest/v1/couple_category_links?*', route => route.fulfill({ json: [
+    { couple_category_name: 'Cibo', personal_category_id: 'food', link_kind: 'automatic' },
+    { couple_category_name: 'Vacanze insieme', personal_category_id: manual, link_kind: manual ? 'manual' : 'missing' },
+  ] }));
+  await page.route('https://*.supabase.co/rest/v1/category_mappings?*', async route => {
+    const request = route.request();
+    const params = new URL(request.url()).searchParams;
+    if (request.method() === 'POST') {
+      expect(request.postDataJSON()).toEqual({ user_id: userId, source: 'couple:connection', description: 'Vacanze insieme', category_id: 'food' });
+      expect(params.get('on_conflict')).toBe('user_id,description,source');
+      if (reject) {
+        reject = false;
+        return route.fulfill({ status: 400, json: { message: 'Fixture rejection' } });
+      }
+      manual = 'food';
+    } else {
+      expect(request.method()).toBe('DELETE');
+      expect(params.get('source')).toBe('eq.couple:connection');
+      expect(params.get('description')).toBe('eq.Vacanze insieme');
+      expect(params.get('user_id')).toBe('eq.' + userId);
+      manual = null;
+    }
+    return route.fulfill({ status: 204 });
+  });
+  await page.goto('/couple-budget');
+  await page.getByRole('button', { name: /Accoppia categoria.*1/ }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('Automatica', { exact: true })).toBeVisible();
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.screenshot({ path: info.outputPath('couple-links.png') });
+  await dialog.getByLabel('Solo da accoppiare').check();
+  await expect(dialog.getByRole('combobox')).toHaveCount(1);
+  const option = dialog.getByRole('combobox', { name: 'Categoria personale per Vacanze insieme' });
+  await option.selectOption('food');
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  await expect(option).toHaveValue('');
+  await option.selectOption('food');
+  await expect(dialog.getByText('Tutte accoppiate')).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: /Accoppia categoria/ }).click();
+  await expect(dialog.getByText('Manuale')).toBeVisible();
+  await option.selectOption('');
+  await expect(dialog.getByText('Da accoppiare (1)')).toBeVisible();
+});
+
+test('recent partner expenses show the resolved category or shared label', async ({ page }) => {
+  await fixtures(page);
+  await page.route('https://*.supabase.co/rest/v1/personal_transactions?*', route => route.fulfill({
+    json: [
+      { ...transactions[0], id: 'shared-one', amount: 16.83, shared_name: 'Spesa' },
+      { ...transactions[2], id: 'shared-two', amount: 9.95, shared_name: 'Casa', shared_icon: '🏠', description: 'Coperta' },
+      { ...transactions[0], id: 'shared-three', amount: 5.92, shared_name: 'Spesa' },
+    ], headers: { 'content-range': '0-2/3', 'access-control-expose-headers': 'content-range' },
+  }));
+  await page.goto('/');
+  const list = page.getByRole('heading', { name: 'Transazioni recenti' }).locator('../..');
+  await expect(list.getByText('Cibo', { exact: true })).toHaveCount(2);
+  await expect(list.getByText(/Casa/)).toBeVisible();
+  await expect(list.getByText('🏠')).toBeVisible();
+  await expect(page.getByText(/32,70/).first()).toBeVisible();
+});
