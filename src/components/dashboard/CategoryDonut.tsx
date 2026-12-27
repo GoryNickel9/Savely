@@ -40,7 +40,7 @@ export default function CategoryDonut({transactions,range}: CategoryDonutProps) 
           })}</svg>
         <div><small>{active?.name || t('Uscite')}</small><strong>{formatEUR(active?.total ?? total)}</strong></div>
       </div>
-      <ul>{slices.map((s,i) => <li key={s.categoryId}>
+      <ul tabIndex={0} aria-label={t('Spese per categoria')}>{slices.map((s,i) => <li key={s.categoryId}>
         <button title={(s.name || t("Nessuna categoria"))+" · "+formatEUR(s.total)+" · "+formatPercent(s.percent)} aria-pressed={active === s} onClick={() => toggle(s.categoryId)}>
           <i style={{background:color(i)}}/><span>{s.name || t('Nessuna categoria')}</span>
           <b>{active === s ? formatEUR(s.total) : formatPercent(s.percent,1)}</b>

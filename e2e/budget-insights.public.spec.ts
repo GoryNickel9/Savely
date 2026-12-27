@@ -215,6 +215,29 @@ test('Laguna shows daily EUR values and updates the landscape on focus', async (
   await expect(page.locator('.sv-stat.m1 strong')).toHaveText('€460,00');
 });
 
+test('Laguna keeps the category list scrollable without a visible scrollbar', async ({page}, info) => {
+  await fixtures(page);
+  const rows = Array.from({ length: 18 }, (_, i) => {
+    const category = { ...categories[0], id: 'cat-' + i, name: 'Categoria ' + (i + 1) };
+    return { ...transactions[0], id: 'tx-' + i, category, category_id: category.id, amount: 100 - i };
+  });
+  await page.route('https://*.supabase.co/rest/v1/personal_transactions?*', route => route.fulfill({
+    json: rows, headers: { 'content-range': '0-17/18', 'access-control-expose-headers': 'content-range' },
+  }));
+  await page.goto('/');
+  const list = page.getByRole('list', { name: 'Spese per categoria' });
+  await expect(list.getByRole('button')).toHaveCount(rows.length);
+  await list.hover();
+  await expect(list).toHaveCSS('scrollbar-width', 'none');
+  await page.mouse.wheel(0, 140);
+  await expect.poll(() => list.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+  await list.press('End');
+  await expect(list.getByRole('button').last()).toBeInViewport({ratio: 0.95});
+  await list.getByRole('button').last().click();
+  await expect(page.locator('.sv-ring')).toContainText('Categoria 18');
+  await page.locator('.sv-cats').screenshot({path: info.outputPath('categorie.png')});
+});
+
 test('Laguna keeps module back buttons aligned and returns to their parent on mobile', async ({page}) => {
   await fixtures(page);
   await page.route('https://*.supabase.co/rest/v1/profiles?*', route => route.fulfill({ json: {

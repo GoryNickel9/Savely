@@ -162,7 +162,14 @@ button:disabled { cursor:default; opacity:.4 }
 .sv-ring>div:last-child { position:absolute; inset:0; display:grid; place-content:center; text-align:center; pointer-events:none }
 .sv-ring strong { font-size:clamp(13px,4.4cqw,20px); letter-spacing:-.025em; font-weight:650 }
 .sv-ring small { color:var(--sv-sub); font-size:12px }
-.sv-parts ul { flex:1; min-width:0 }
+.sv-parts ul {
+  flex:1;
+  min-width:0;
+  max-height:255px;
+  overflow-y:auto;
+  scrollbar-width:none;
+}
+.sv-parts ul::-webkit-scrollbar { display:none }
 .sv-parts button { width:100%; gap:8px; padding:8px 3px; font-size:13px; border-radius:5px }
 .sv-parts button:hover { background:var(--sv-base) }
 .sv-parts button b { margin-left:auto; font-weight:600 }
@@ -394,7 +401,6 @@ button:disabled { cursor:default; opacity:.4 }
 .sv-sidebar { z-index:20 }
 .sv-menu .sv-link { min-height:44px; height:auto; overflow-wrap:anywhere }
 .sv-summary { min-height:260px }
-.sv-parts ul { max-height:255px; overflow-y:auto }
 .sv-ring>div:last-child { padding:18%; overflow-wrap:anywhere }
 .sv-limit b { overflow-wrap:anywhere }
 .sv-limit .sv-track { height:6px; margin-top:6px }
