@@ -74,6 +74,7 @@ Insights mostra una previsione di fine mese basata su 180 giorni per le ordinari
 - **Saldo totale** cumulato fino alla fine del periodo selezionato, calcolato su Supabase usando tutte le transazioni attive e il cambio in EUR registrato. La card non dipende dal numero di movimenti caricati nel browser.
 - **Andamento entrate e uscite** con aggregazione giornaliera per tutto il periodo selezionato nella Dashboard.
 - **Entrate, uscite e risparmio** in euro per il periodo selezionato. Il paesaggio del saldo segue l’ora locale del dispositivo e cambia alle 6, alle 9, alle 17 e alle 20.
+- Le percentuali di entrate e uscite confrontano il periodo scelto con quello immediatamente precedente di pari durata. Le date del confronto sono sotto gli importi. Il saldo usa il valore alla fine del periodo precedente. Il risparmio indica la quota delle entrate rimasta dopo le spese. Il verde indica un aumento delle entrate o del saldo, una diminuzione delle uscite o un risparmio positivo. Il rosso indica il contrario.
 - **Spese per categoria** con importi e percentuali selezionabili nel grafico ad anello.
 - **Nuova transazione** apre lo stesso modulo della pagina Transazioni.
 - **Budget mensili** confrontati con la media mensile su 180 giorni delle spese ordinarie o su 730 giorni delle saltuarie, come nella pagina Budget. Il widget mostra le quattro categorie con la percentuale di utilizzo più alta, indipendentemente dal periodo selezionato nella Dashboard.

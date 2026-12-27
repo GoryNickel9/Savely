@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowDownLeft, ArrowUpRight, PiggyBank, Plus, Wallet } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, CalendarRange, PiggyBank, Plus, Wallet } from 'lucide-react';
+import { format, isSameDay, isSameMonth, isSameYear } from 'date-fns';
+import { enGB, it } from 'date-fns/locale';
 import MainLayout from '@/components/layout/MainLayout';
 import { Landscape } from '@/components/dashboard/Landscape';
 import PeriodPicker from '@/components/dashboard/PeriodPicker';
@@ -18,15 +20,30 @@ import { useBudgets } from '@/hooks/useBudgets';
 import { useProfile } from '@/hooks/useProfile';
 import { useTransactionBalance } from '@/hooks/useTransactionBalance';
 
+function comparisonDates(from: Date, to: Date, language: string) {
+  const locale = language === 'en' ? enGB : it;
+  const end = format(to, 'd MMM yyyy', { locale });
+  if (isSameDay(from, to)) return { end, period: end };
+  const start = isSameMonth(from, to) ? 'd' : isSameYear(from, to) ? 'd MMM' : 'd MMM yyyy';
+  return { end, period: format(from, start, { locale }) + '–' + end };
+}
+
+function percentageTone(value: number, lowerIsBetter: boolean) {
+  const impact = lowerIsBetter ? -value : value;
+  return impact > 0 ? 'positive' : impact < 0 ? 'negative' : undefined;
+}
+
 export default function Dashboard() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const personal = useTransactions('personal');
   const { budgets } = useBudgets();
   const { defaultCurrency } = useProfile();
   const [creating, setCreating] = useState(false);
   const [selection, setSelection] = useState<PeriodSelection>({ preset: 'mese-corrente' });
   const range = useMemo(() => resolvePeriod(selection), [selection]);
-  const balanceQuery = useTransactionBalance(range.to, previousRange(range).to);
+  const previous = previousRange(range);
+  const comparison = comparisonDates(previous.from, previous.to, i18n.language);
+  const balanceQuery = useTransactionBalance(range.to, previous.to);
   const balance = balanceQuery.isError ? undefined : balanceQuery.data;
 
   // Period figures use the user's personal share at its recorded EUR rate.
@@ -44,11 +61,11 @@ export default function Dashboard() {
     ? computePeriodStats(transactions, range) : null, [transactions, range, personal.isError, personal.isLoading]);
   const unavailable = personal.isLoading ? t('Caricamento...') : t('Impossibile caricare le transazioni');
   const metrics = [
-    { label: t('Saldo totale'), amount: balance?.balance, icon: Wallet,
+    { kind: 'balance', label: t('Saldo totale'), amount: balance?.balance, icon: Wallet,
       delta: balance ? percentChange(balance.balance, balance.previousBalance) : null },
-    { label: t('Entrate'), amount: stats?.income, delta: stats?.deltaPercent.income, icon: ArrowDownLeft },
-    { label: t('Uscite'), amount: stats?.expenses, delta: stats?.deltaPercent.expenses, icon: ArrowUpRight },
-    { label: t('Risparmio'), amount: stats?.savings, delta: stats?.savingsRate, icon: PiggyBank },
+    { kind: 'income', label: t('Entrate'), amount: stats?.income, delta: stats?.deltaPercent.income, icon: ArrowDownLeft },
+    { kind: 'expenses', label: t('Uscite'), amount: stats?.expenses, delta: stats?.deltaPercent.expenses, icon: ArrowUpRight },
+    { kind: 'savings', label: t('Risparmio'), amount: stats?.savings, delta: stats?.savingsRate, icon: PiggyBank },
   ];
 
   return (
@@ -67,20 +84,27 @@ export default function Dashboard() {
       <div className="sv-board">
         <section className="sv-summary" aria-label={t('Indicatori principali')}>
           <Landscape />
-          {metrics.map(({ label, amount, icon: Icon, delta }, i) => (
-            <div key={label} className={'sv-stat m' + i}>
+          {metrics.map(({ kind, label, amount, icon: Icon, delta }, i) => (
+            <div key={kind} className={'sv-stat m' + i}>
               <span><Icon size={17}/>{label}</span>
               <strong>{amount == null ? '—' : formatEUR(amount)}</strong>
-              <small title={t(i === 3 ? 'del totale entrate' : 'Rispetto al periodo precedente')}>
-                {i === 0 && !balance
+              <small aria-describedby={kind === 'income' || kind === 'expenses' ? 'comparison-period' : undefined}>
+                {kind === 'balance' && !balance
                   ? t(balanceQuery.isError ? 'Impossibile caricare il saldo' : 'Caricamento...')
-                  : delta == null ? t('Nessun confronto disponibile')
-                  : (i !== 3 && delta > 0 ? '+' : '') + formatPercent(delta)}
-                {i === 3 && delta != null && ' ' + t('del totale entrate')}
-                {i === 0 && delta != null && ' ' + t('sul periodo precedente')}
+                  : delta == null ? <abbr title={t('Nessun confronto disponibile')}>{t('N/D')}</abbr>
+                  : <b className={percentageTone(delta, kind === 'expenses')}>
+                      {kind !== 'savings' && delta > 0 ? '+' : ''}{formatPercent(delta)}
+                    </b>}
+                {kind === 'savings' && delta != null && ' ' + t('delle entrate')}
+                {kind === 'balance' && delta != null && ' ' + t('vs {{date}}', {date: comparison.end})}
               </small>
             </div>
           ))}
+          <p className="sv-comparison" id="comparison-period">
+            <CalendarRange size={14} aria-hidden />
+            {t('Confronto entrate e uscite')}
+            <b>{comparison.period}</b>
+          </p>
         </section>
         {stats && transactions ? <>
           <BudgetsWidget budgets={budgets} transactions={personal.transactions} />

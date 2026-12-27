@@ -201,6 +201,13 @@ test('Laguna shows daily EUR values and updates the landscape on focus', async (
   await page.setViewportSize({width:1366,height:1200});
   await page.goto('/');
   await expect(page.locator('.sv-stat.m1 strong')).toHaveText(/^€2\.?760,00$/);
+  await expect(page.locator('.sv-stat.m0 small')).toContainText('31 ott 2026');
+  await expect(page.locator('.sv-comparison')).toContainText('8–31 ott 2026');
+  const green = 'rgb(101, 239, 172)';
+  const red = 'rgb(255, 133, 140)';
+  await expect(page.locator('.sv-stat.m1 small b')).toHaveCSS('color', green);
+  await expect(page.locator('.sv-stat.m2 small b')).toHaveCSS('color', red);
+  await expect(page.locator('.sv-stat.m3 small b')).toHaveCSS('color', green);
   await expect(page.locator('.sv-land')).toHaveAttribute('data-period','alba');
   for (const [hour, scene] of [['09','giorno'], ['17','tramonto'], ['20','notte']]) {
     await localTime(hour);
@@ -219,6 +226,10 @@ test('Laguna shows daily EUR values and updates the landscape on focus', async (
   await page.locator('#period-from').fill('2026-11-20');
   await page.keyboard.press('Escape');
   await expect(page.locator('.sv-stat.m1 strong')).toHaveText('€460,00');
+  await expect(page.locator('.sv-comparison')).toContainText('15–19 nov 2026');
+  await expect(page.locator('.sv-stat.m0 small')).toContainText('19 nov 2026');
+  await expect(page.locator('.sv-stat.m1 small b')).toHaveCSS('color', red);
+  await expect(page.locator('.sv-stat.m2 small b')).toHaveCSS('color', green);
 });
 
 test('Laguna keeps the category list scrollable without a visible scrollbar', async ({page}, info) => {
