@@ -10,6 +10,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import { useAccountName } from '@/hooks/useAccountName';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import {
@@ -82,7 +83,7 @@ export default function AccountSection() {
     }
   };
 
-  const userName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || t('Utente');
+  const userName = useAccountName();
 
   return (
     <>

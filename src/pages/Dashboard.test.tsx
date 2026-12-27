@@ -4,6 +4,8 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import Dashboard from './Dashboard';
 
+vi.mock('@/hooks/useProfile', () => ({ useProfile: () => ({ defaultCurrency: 'EUR' }) }));
+vi.mock('@/components/TransactionEditor', () => ({ default: () => null }));
 const mocks = vi.hoisted(() => ({ balance: vi.fn() }));
 vi.mock('@/hooks/useTransactionBalance', () => ({ useTransactionBalance: mocks.balance }));
 vi.mock('@/hooks/useTransactions', () => ({ useTransactions: () => ({ transactions: [] }) }));

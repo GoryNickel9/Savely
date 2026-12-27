@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { format, parseISO } from 'date-fns';
-import { it } from 'date-fns/locale';
+import { it, enGB } from 'date-fns/locale';
 import {
-  Area,
-  AreaChart,
+  Line,
+  LineChart,
   CartesianGrid,
   ResponsiveContainer,
   Tooltip,
@@ -24,7 +24,7 @@ interface IncomeExpenseChartProps {
 }
 
 export default function IncomeExpenseChart({ transactions, range }: IncomeExpenseChartProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const data = useMemo(
     () => buildSeries(transactions, range, 'giornaliero'),
@@ -37,85 +37,32 @@ export default function IncomeExpenseChart({ transactions, range }: IncomeExpens
   );
 
   const formatTick = (isoDate: string) =>
-    format(parseISO(isoDate), 'd MMM', { locale: it });
+    format(parseISO(isoDate), 'd MMM', { locale: i18n.language === "en" ? enGB : it });
 
-  return (
-    <div className="flex h-full flex-col rounded-xl border border-border/60 bg-card p-6 shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-display font-semibold">{t('Andamento entrate e uscite')}</h2>
-        <span className="text-sm text-muted-foreground">{t('Giornaliero')}</span>
-      </div>
-
-      <div className="mt-3 flex items-center gap-4 text-xs text-muted-foreground">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-success" />
-          {t('Entrate')}
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-destructive" />
-          {t('Uscite')}
-        </span>
-      </div>
-
-      {isEmpty ? (
-        <div className="flex flex-1 items-center justify-center py-16 text-sm text-muted-foreground">
-          {t('Nessuna transazione nel periodo selezionato')}
-        </div>
-      ) : (
-        <div className="mt-4 h-[280px] w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-              <defs>
-                <linearGradient id="dashboard-income-gradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="hsl(var(--success))" stopOpacity={0.25} />
-                  <stop offset="100%" stopColor="hsl(var(--success))" stopOpacity={0.02} />
-                </linearGradient>
-                <linearGradient id="dashboard-expense-gradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="hsl(var(--destructive))" stopOpacity={0.15} />
-                  <stop offset="100%" stopColor="hsl(var(--destructive))" stopOpacity={0.02} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="hsl(var(--border))" />
-              <XAxis
-                dataKey="date"
-                tickFormatter={formatTick}
-                tickLine={false}
-                axisLine={false}
-                minTickGap={24}
-                tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}
-              />
-              <YAxis
-                width={64}
-                tickLine={false}
-                axisLine={false}
-                tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}
-                tickFormatter={(value: number) => `€ ${value.toLocaleString('it-IT')}`}
-              />
-              <Tooltip content={<ChartTooltip />} cursor={{ stroke: 'hsl(var(--border))' }} />
-              <Area
-                type="monotone"
-                dataKey="income"
-                name={t('Entrate')}
-                stroke="hsl(var(--success))"
-                strokeWidth={2}
-                fill="url(#dashboard-income-gradient)"
-                dot={false}
-                activeDot={{ r: 4 }}
-              />
-              <Area
-                type="monotone"
-                dataKey="expenses"
-                name={t('Uscite')}
-                stroke="hsl(var(--destructive))"
-                strokeWidth={2}
-                fill="url(#dashboard-expense-gradient)"
-                dot={false}
-                activeDot={{ r: 4 }}
-              />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
-      )}
+  return <section className="sv-panel sv-flow">
+    <header>
+      <h2>{t('Entrate e uscite')}</h2>
+      <span className="sv-daily">{t("Giornaliero")}</span>
+    </header>
+    <div className="sv-key">
+      <span><i/>{t('Entrate')}</span><span><i/>{t('Uscite')}</span>
     </div>
-  );
+    {isEmpty ? <p>{t('Nessuna transazione nel periodo selezionato')}</p> : (
+      <div className="sv-plot">
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={data} margin={{top:8,right:12,left:2,bottom:0}}>
+            <CartesianGrid vertical={false} stroke="var(--sv-line)" strokeDasharray="4 4"/>
+            <XAxis dataKey="date" tickFormatter={formatTick} tickLine={false} axisLine={false}
+              tickMargin={9} minTickGap={20} fontSize={11} stroke="var(--sv-sub)"/>
+            <YAxis width={65} tickFormatter={value => "€ " + Number(value).toLocaleString("it-IT")}
+              tickLine={false} axisLine={false} fontSize={11} stroke="var(--sv-sub)"/>
+            <Tooltip content={<ChartTooltip />} cursor={{stroke:"var(--sv-line)"}}/>
+            {['income', 'expenses'].map((key,i) => <Line key={key} type="linear" dataKey={key}
+              name={t(i ? 'Uscite' : 'Entrate')} stroke={i ? 'var(--sv-out)' : 'var(--sv-in)'}
+              strokeWidth={2.25} dot={data.length === 1} activeDot={{r:4}} isAnimationActive={false}/>)}
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+    )}
+  </section>;
 }

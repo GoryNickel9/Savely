@@ -16,7 +16,6 @@ const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Transactions = lazy(() => import("./pages/Transactions"));
 const RecurringExpenses = lazy(() => import("./pages/RecurringExpenses"));
 const Budget = lazy(() => import("./pages/Budget"));
-const Categories = lazy(() => import("./pages/Categories"));
 const ChartsIndex = lazy(() => import("./pages/ChartsIndex"));
 const ChartsIncomeExpense = lazy(() => import("./pages/ChartsIncomeExpense"));
 const ChartsExpense = lazy(() => import("./pages/ChartsExpense"));
@@ -100,7 +99,7 @@ function PermissionRoute({
   return <>{children}</>;
 }
 
-function AppRoutes() {
+export function AppRoutes() {
   return (
     <Suspense fallback={<LoadingScreen />}>
       <Routes>
@@ -114,7 +113,7 @@ function AppRoutes() {
       <Route path="/transactions" element={<PermissionRoute><Transactions /></PermissionRoute>} />
       <Route path="/recurring" element={<PermissionRoute><RecurringExpenses /></PermissionRoute>} />
       <Route path="/budget" element={<PermissionRoute><Budget /></PermissionRoute>} />
-      <Route path="/categories" element={<PermissionRoute><Categories /></PermissionRoute>} />
+      <Route path="/categories" element={<Navigate to="/settings#categories" replace />} />
       <Route path="/charts" element={<PermissionRoute><ChartsIndex /></PermissionRoute>} />
       <Route path="/charts/income-expense" element={<PermissionRoute><ChartsIncomeExpense /></PermissionRoute>} />
       <Route path="/charts/expense" element={<PermissionRoute><ChartsExpense /></PermissionRoute>} />

@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import MainLayout from '@/components/layout/MainLayout'
-import { useTranslation, Trans } from 'react-i18next'
+import { useTranslation } from 'react-i18next'
 
 const calculators = [
   {
@@ -69,20 +69,6 @@ export default function FIREIndex() {
           </div>
         </div>
 
-        {/* Info Section */}
-        <div className="bg-card border-border rounded-xl p-6">
-          <h2 className="text-xl font-semibold mb-4">{t("Cos'è FIRE?")}</h2>
-          <div className="space-y-4 text-sm text-muted-foreground">
-            <p>
-              <Trans i18nKey="Il <strong>FIRE?</strong> sta per Financial Independence, Retire Early (Indipendenza Finanziaria, Pensionamento Anticipato). È un movimento finanziario focalizzato sul risparmio estremo e sull'investimento per andare in pensione molto prima dell'età tradizionale.">
-                Il <strong>FIRE?</strong> sta per Financial Independence, Retire Early (Indipendenza Finanziaria, Pensionamento Anticipato).
-                È un movimento finanziario focalizzato sul risparmio estremo e sull'investimento per andare in pensione molto prima dell'età tradizionale.
-              </Trans>
-            </p>
-            <p>
-            </p>
-          </div>
-        </div>
       </div>
     </MainLayout>
   )

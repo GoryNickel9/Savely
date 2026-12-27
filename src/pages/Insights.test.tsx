@@ -35,7 +35,7 @@ it('mostra previsione, somma dei budget e margine senza testi dimostrativi o lin
   show();
   expect(screen.getByText('1.650,00€')).toBeTruthy();
   expect(screen.getByText('1.800,00€')).toBeTruthy();
-  expect(screen.getByText('Somma dei budget mensili delle categorie')).toBeTruthy();
+  expect(screen.queryByText(/Somma dei budget mensili|Storico disponibile:|Ordinarie: 180/)).toBeNull();
   expect(screen.getByText('Margine previsto:')).toBeTruthy();
   expect(screen.queryByRole('link', { name: 'Dashboard' })).toBeNull();
   expect(screen.queryByText(/Il totale unisce|In questa anteprima|vengono trattate separatamente|non vengono contate due volte/)).toBeNull();

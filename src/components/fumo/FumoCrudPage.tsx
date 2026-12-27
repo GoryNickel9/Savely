@@ -10,8 +10,8 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { CURRENCY_SYMBOLS } from '@/lib/constants';
-import { Plus, Trash2, ArrowLeft, Edit2 } from 'lucide-react';
-import { Link } from 'react-router';
+import { Plus, Trash2, Edit2 } from 'lucide-react';
+import BackPageHeading from '@/components/layout/BackPageHeading';
 import { useSupabaseData } from '@/hooks/useSupabaseData';
 import { parseAmount, todayLocalISO } from '@/lib/utils';
 import { useDialogManager } from '@/hooks/useDialogManager';
@@ -226,6 +226,7 @@ export default function FumoCrudPage<T extends FumoBaseEntry>({
     setEditCosto(entry.costo.toString());
     const q = (entry as Record<string, unknown>).quantita as number | null
       ?? (entry as Record<string, unknown>).grammi as number | null
+      ?? (entry as Record<string, unknown>).millilitri as number | null
       ?? null;
     setEditQuantita(q != null ? q.toString() : '');
     setEditDataArrivo(readArrivo(entry, dateArrivoField));
@@ -327,22 +328,17 @@ export default function FumoCrudPage<T extends FumoBaseEntry>({
   return (
     <MainLayout>
       <div className="space-y-6 max-w-[1600px] mx-auto">
-        <div className="flex items-center gap-4">
-          <Link to="/fumo">
-            <Button variant="ghost" size="icon">
-              <ArrowLeft className="w-5 h-5" />
-            </Button>
-          </Link>
-          <div>
-            <h1 className="text-3xl font-display font-bold">{t(title)}</h1>
-            <p className="text-muted-foreground">{t(subtitle)}</p>
-          </div>
-        </div>
+        <BackPageHeading
+          to="/fumo"
+          backLabel={t('Torna a Fumo')}
+          title={t(title)}
+          subtitle={t(subtitle)}
+        />
 
         {/* Tabella */}
         <Card>
           <CardHeader>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <CardTitle>
                 {filterByCurrentYear ? t('Spesa mensile per anno {{year}}', { year: currentYear }) : t('Spesa mensile')}
               </CardTitle>

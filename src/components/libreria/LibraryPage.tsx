@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { Link } from 'react-router';
+import BackPageHeading from '@/components/layout/BackPageHeading';
 import MainLayout from '@/components/layout/MainLayout';
 import { useLibraryItems } from '@/hooks/useLibraryItems';
 import { LibraryItem } from '@/lib/types';
@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Plus, Trash2, Search, Loader2, Pencil, ArrowLeft } from 'lucide-react';
+import { Plus, Trash2, Search, Loader2, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { parseAmount } from '@/lib/utils';
 import { useTranslation } from 'react-i18next';
@@ -186,16 +186,13 @@ export default function LibraryPage({ category, searchBooks, labels }: LibraryPa
     <MainLayout>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Link to="/libreria" className="text-muted-foreground hover:text-foreground transition-colors">
-              <ArrowLeft className="w-5 h-5" />
-            </Link>
-            <div>
-              <h1 className="text-3xl font-display font-bold">{t(labels.pageTitle)}</h1>
-              <p className="text-muted-foreground">{t(labels.pageSubtitle)}</p>
-            </div>
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <BackPageHeading
+            to="/libreria"
+            backLabel={t('Torna alla libreria')}
+            title={t(labels.pageTitle)}
+            subtitle={t(labels.pageSubtitle)}
+          />
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
               <Button>

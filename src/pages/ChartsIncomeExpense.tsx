@@ -2,11 +2,9 @@ import MainLayout from '@/components/layout/MainLayout';
 import { useTransactions } from '@/hooks/useTransactions';
 import { useState, useMemo } from 'react';
 import { CURRENCY_SYMBOLS } from '@/lib/constants';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Link } from 'react-router';
-import { ArrowLeft } from 'lucide-react';
+import BackPageHeading from '@/components/layout/BackPageHeading';
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts';
@@ -154,17 +152,12 @@ export default function ChartsIncomeExpense() {
   return (
     <MainLayout>
       <div className="space-y-6">
-        <div className="flex items-center gap-4">
-          <Link to="/charts">
-            <Button variant="outline" size="icon">
-              <ArrowLeft className="w-5 h-5" />
-            </Button>
-          </Link>
-          <div>
-            <h1 className="text-3xl font-display font-bold">{t('Analisi Entrate e Uscite')}</h1>
-            <p className="text-muted-foreground">{t('Andamento cumulativo del bilancio')}</p>
-          </div>
-        </div>
+        <BackPageHeading
+          to="/charts"
+          backLabel={t('Torna ai grafici')}
+          title={t('Analisi Entrate e Uscite')}
+          subtitle={t('Andamento cumulativo del bilancio')}
+        />
 
         {/* Filters */}
         <div className="glass rounded-xl p-4">

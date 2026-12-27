@@ -8,8 +8,8 @@ import { ProjectionChart } from '@/components/fire/charts'
 import MainLayout from '@/components/layout/MainLayout'
 import { Card, CardHeader, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Link } from 'react-router'
-import { ArrowLeft, RotateCcw } from 'lucide-react'
+import BackPageHeading from '@/components/layout/BackPageHeading'
+import { RotateCcw } from 'lucide-react'
 import { useTranslation, Trans } from 'react-i18next'
 
 export default function StandardFIRE() {
@@ -35,23 +35,12 @@ export default function StandardFIRE() {
     <MainLayout>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-3">
-              <Link to="/fire" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground hover:scale-110 transition-all duration-200">
-                <ArrowLeft className="w-4 h-4" />
-                {t('Torna ai calcolatori')}
-              </Link>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 flex items-center gap-3">
-              <span className="text-3xl" role="img" aria-label={t('Target emoji')}>🎯</span>
-              {t('FIRE Calculator')}
-            </h1>
-            <p className="text-gray-600 dark:text-gray-400 mt-1">
-              {t("Calcola il tuo percorso verso l'indipendenza finanziaria.")}
-            </p>
-          </div>
-      </div>
+        <BackPageHeading
+          to="/fire"
+          backLabel={t('Torna ai calcolatori')}
+          title={t('FIRE Calculator')}
+          subtitle={t("Calcola il tuo percorso verso l'indipendenza finanziaria.")}
+        />
 
       {/* Progress Bar */}
       <ProgressToFIRE 
@@ -60,11 +49,11 @@ export default function StandardFIRE() {
         yearsToFIRE={results.yearsToFIRE}
       />
 
-      <div className="grid lg:grid-cols-3 gap-6">
+      <div className="grid gap-6 xl:grid-cols-[minmax(325px,1fr)_minmax(0,2fr)]">
         {/* Inputs */}
         <Card className="lg:col-span-1">
           <CardHeader>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{t('Le tue informazioni')}</h2>
               {dbDefaults && (
                 <Button
@@ -144,9 +133,9 @@ export default function StandardFIRE() {
         </Card>
 
         {/* Results */}
-        <div className="lg:col-span-2 space-y-6">
+        <div className="min-w-0 space-y-6">
           {/* Key Metrics */}
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,185px),1fr))] gap-4">
             <ResultCard
               label={t('FIRE Number')}
               value={results.fireNumber}

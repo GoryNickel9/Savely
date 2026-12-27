@@ -8,8 +8,8 @@ import { ProjectionChart } from '@/components/fire/charts'
 import MainLayout from '@/components/layout/MainLayout'
 import { Card, CardHeader, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Link } from 'react-router'
-import { ArrowLeft, RotateCcw } from 'lucide-react'
+import BackPageHeading from '@/components/layout/BackPageHeading'
+import { RotateCcw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 export default function BaristaFIRE() {
@@ -31,30 +31,21 @@ export default function BaristaFIRE() {
   }, [params])
 
   const portfolioReduction = results.fullFireNumber - results.baristaNumber
-  const reductionPercent = (portfolioReduction / results.fullFireNumber) * 100
+  const reductionPercent = results.fullFireNumber > 0 ? portfolioReduction / results.fullFireNumber * 100 : 0
+  const withdrawals = Math.max(0, params.annualExpenses - params.partTimeIncome)
+  const incomeShare = params.annualExpenses > 0 ? Math.min(100, Math.max(0, params.partTimeIncome / params.annualExpenses * 100)) : 0
 
 
   return (
     <MainLayout>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-3">
-              <Link to="/fire" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground hover:scale-110 transition-all duration-200">
-                <ArrowLeft className="w-4 h-4" />
-                {t('Torna ai calcolatori')}
-              </Link>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100 flex items-center gap-3">
-              <span className="text-3xl" role="img" aria-label={t('Coffee emoji')}>☕</span>
-              {t('Barista FIRE Calculator')}
-            </h1>
-            <p className="text-gray-600 dark:text-gray-400 mt-1">
-              {t('Combina il lavoro part-time con i redditi da portafoglio per andare in pensione prima.')}
-            </p>
-          </div>
-      </div>
+        <BackPageHeading
+          to="/fire"
+          backLabel={t('Torna ai calcolatori')}
+          title={t('Barista FIRE Calculator')}
+          subtitle={t('Combina il lavoro part-time con i redditi da portafoglio per andare in pensione prima.')}
+        />
 
       {/* Progress Bar */}
       <ProgressToFIRE
@@ -78,11 +69,11 @@ export default function BaristaFIRE() {
         </div>
       </div>
 
-      <div className="grid lg:grid-cols-3 gap-6">
+      <div className="grid gap-6 xl:grid-cols-[minmax(325px,1fr)_minmax(0,2fr)]">
         {/* Inputs */}
         <Card className="lg:col-span-1">
           <CardHeader>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{t('Le tue informazioni')}</h2>
               {dbDefaults && (
                 <Button
@@ -162,7 +153,7 @@ export default function BaristaFIRE() {
         </Card>
 
         {/* Results */}
-        <div className="lg:col-span-2 space-y-6">
+        <div className="min-w-0 space-y-6">
           {/* Comparison Banner */}
           <div className="bg-linear-to-r from-amber-50 to-orange-50 dark:from-amber-900/20 dark:to-orange-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-4">
             <div className="flex items-center justify-between flex-wrap gap-4">
@@ -182,7 +173,7 @@ export default function BaristaFIRE() {
           </div>
 
           {/* Key Metrics */}
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,185px),1fr))] gap-4">
             <ResultCard
               label={t('Barista FIRE Number')}
               value={results.baristaNumber}
@@ -217,13 +208,13 @@ export default function BaristaFIRE() {
                     <div className="flex justify-between text-sm mb-1">
                       <span className="text-gray-600 dark:text-gray-400">{t('Prelievi dal portafoglio')}</span>
                       <span className="font-medium text-gray-900 dark:text-gray-100">
-                        {t('{{amount}}/anno', { amount: formatCurrency(params.annualExpenses - params.partTimeIncome) })}
+                        {t('{{amount}}/anno', { amount: formatCurrency(withdrawals) })}
                       </span>
                     </div>
                     <div className="h-3 bg-amber-100 dark:bg-amber-900/30 rounded-full overflow-hidden">
                       <div 
                         className="h-full bg-amber-500"
-                        style={{ width: `${((params.annualExpenses - params.partTimeIncome) / params.annualExpenses) * 100}%` }}
+                        style={{ width: `${params.annualExpenses > 0 ? 100 - incomeShare : 0}%` }}
                       />
                     </div>
                   </div>
@@ -239,7 +230,7 @@ export default function BaristaFIRE() {
                     <div className="h-3 bg-green-100 dark:bg-green-900/30 rounded-full overflow-hidden">
                       <div 
                         className="h-full bg-green-500"
-                        style={{ width: `${(params.partTimeIncome / params.annualExpenses) * 100}%` }}
+                        style={{ width: `${incomeShare}%` }}
                       />
                     </div>
                   </div>
@@ -247,7 +238,7 @@ export default function BaristaFIRE() {
                 <div className="pt-2 border-t border-gray-200 dark:border-gray-700">
                   <div className="flex justify-between">
                     <span className="font-medium text-gray-900 dark:text-gray-100">{t('Reddito Annuale')}</span>
-                    <span className="font-bold text-gray-900 dark:text-gray-100">{formatCurrency(params.annualExpenses)}</span>
+                    <span className="font-bold text-gray-900 dark:text-gray-100">{formatCurrency(withdrawals + params.partTimeIncome)}</span>
                   </div>
                 </div>
               </div>

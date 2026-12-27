@@ -84,12 +84,165 @@ async function fixtures(page: Page, language = 'it') {
   return disconnected;
 }
 
+test('Laguna uses the SQL balance, the shared transaction editor and the per-user menu', async ({ page }, info) => {
+  await fixtures(page);
+  const errors: string[] = [];
+  page.on('pageerror', e => errors.push(e.message));
+  const rows = [...transactions];
+  const insertions: Record<string, unknown>[] = [];
+  await page.route('https://*.supabase.co/rest/v1/rpc/get_transaction_balance', route => route.fulfill({
+    json: {balance: 14287.65 - insertions.length * 38, previous_balance: 12800},
+  }));
+  await page.route('https://*.supabase.co/rest/v1/personal_transactions?*', route => route.fulfill({
+    headers: {'content-range': '0-' + (rows.length-1) + '/' + rows.length, 'access-control-expose-headers':'content-range'},
+    json: rows,
+  }));
+  await page.route('https://*.supabase.co/rest/v1/transactions?*', route => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    const body = route.request().postDataJSON();
+    insertions.push(body);
+    rows.unshift({...transactions[2], ...body, id:'created'});
+    return route.fulfill({ json:rows[0] });
+  });
+  await page.goto('/');
+  await expect(page.locator('.sv-stat.m0 strong')).toHaveText('€14.287,65');
+  await expect(page.locator('.sv-land')).toHaveAttribute('data-period','giorno');
+  await expect(page.locator('.sv-flow .recharts-line')).toHaveCount(2);
+  await expect(page.locator('.sv-sidebar a[href="/admin"]')).toHaveCount(0);
+  await expect(page.locator('.sv-sidebar a[href="/poker"]')).toHaveCount(0);
+  await expect(page.locator('.sv-sidebar a[href="/couple-budget"]')).toBeVisible();
+  for (const width of [1366,1024,390,320]) {
+    await page.setViewportSize({width,height:900});
+    await expect(page.locator('.sv-limit .sv-tile').first()).toBeVisible();
+    await expect(page.locator('.sv-movement .sv-tile').first()).toBeVisible();
+    await expect(page.locator('.sv-mobile')).toBeVisible({visible:width<=1020});
+    await expect(page.locator('.sv-sidebar')).toBeVisible({visible:width>1020});
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+    await page.screenshot({path:info.outputPath('laguna-'+width+'.png')});
+  }
+  await page.getByRole('button',{name:'Nuova Transazione'}).click();
+  const editor = page.getByRole('dialog');
+  await expect(editor.getByText('Condividi con il partner')).toBeVisible();
+  await editor.getByRole('spinbutton').fill('38');
+  await editor.getByLabel('Descrizione').fill('Prova Laguna');
+  await editor.getByRole('button',{name:'Salva'}).click();
+  await expect(page.locator('.sv-stat.m0 strong')).toHaveText('€14.249,65');
+  await expect(page.locator('.sv-ledger')).toContainText('Prova Laguna');
+  expect(insertions).toMatchObject([{amount:38, currency:'EUR', exchange_rate_eur:1, type:'expense', user_id:userId}]);
+  await page.locator('.sv-bar .sv-account').click();
+  await page.getByRole('link',{name:'Gestisci menu'}).click();
+  await page.getByRole('button',{name:'Sposta su Portfolio'}).click();
+  await page.getByRole('switch',{name:'Budget',exact:true}).click();
+  await page.reload();
+  await expect(page.locator('.sv-mobile a')).toHaveText(['Dashboard','Transazioni','Portfolio','Insights']);
+  await expect(page.getByRole('switch',{name:'Poker'})).toHaveCount(0);
+  await page.getByRole('link',{name:'Torna alle opzioni'}).click();
+  await expect(page.locator('.sv-menu-entry')).toBeInViewport();
+  await page.setViewportSize({width:1366,height:900});
+  await page.getByRole('button',{name:'Barra laterale'}).click();
+  await page.locator('.sv-sidebar nav a[href="/transactions"]').click();
+  await expect(page.locator('.sv-shell')).toHaveClass(/sv-rail/);
+  await page.getByRole('button',{name:'Modifica Transazione'}).first().click();
+  await expect(page.getByRole('dialog',{name:'Modifica Transazione'})).toBeVisible();
+  await expect(editor.getByLabel('Importo')).toHaveValue(/^(250|100|20)(\.00)?$/);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button',{name:'Nuova',exact:true}).click();
+  await expect(page.getByRole('dialog',{name:'Nuova Transazione'})).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+
+test('Laguna shows daily EUR values and updates the landscape on focus', async ({ page }, info) => {
+  await fixtures(page);
+  const localTime = async (hour: string) => page.clock.setFixedTime(new Date('2026-11-24T' + hour + ':00:00+01:00'));
+  await localTime('06');
+  const work = { ...categories[0], id: 'work', type: 'income', name: 'Lavoro', icon: '💼', color: '#43d4bf' };
+  const travel = { ...categories[0], id: 'travel', name: 'Trasporti', icon: '🚆', color: '#a78bfa' };
+  const home = { ...categories[0], id: 'home', name: 'Casa', icon: '🏡', color: '#2dd4bf' };
+  const all = [...categories, travel, home];
+  const limits = all.map((category, i) => ({ ...budgets[0], id: category.id, category, category_id: category.id, amount: [350,200,180,750][i] }));
+  const row = (day: string, category: typeof work, amount: number, description: string) => ({
+    ...transactions[0], id: day + category.id, date: '2026-' + day, amount, description,
+    category, type: category.type, category_id: category.id,
+  });
+  const history = [
+    row('11-24', categories[0], 38, 'Supermercato'), row('11-23', travel, 45, 'Treno'),
+    row('11-22', work, 460, 'Consulenza'), row('11-19', home, 98, 'Energia'),
+    row('11-18', categories[0], 65, 'Cena'), row('11-16', categories[1], 120, 'Controllo'),
+    row('11-15', work, 900, 'Stipendio'), row('11-12', travel, 86, 'Abbonamento'),
+    row('11-10', categories[0], 105, 'Spesa'), row('11-08', home, 620, 'Affitto'),
+    { ...row('11-06', work, 500, 'Progetto'), currency:'USD', exchange_rate_eur:0.9 },
+    row('11-04', categories[0], 72, 'Spesa'), row('11-02', work, 950, 'Stipendio'),
+    row('10-10', home, 620, 'Affitto'), row('10-11', work, 2400, 'Stipendio'),
+    row('10-13', categories[0], 320, 'Spesa'), row('10-15', travel, 110, 'Treno'),
+  ];
+  const date = '2026-11-24';
+  const comparison = budgetSpending(history as unknown as Transaction[], limits as unknown as Budget[], all as unknown as Category[], date);
+  const points = forecast.forecast.points.map(({day}) => ({
+    day, actual: day <= 24 ? '370.00' : null, projected: day >= 24 ? (370 + (day - 24) * 25).toFixed(2) : null,
+  }));
+  await page.route('**/api/spending-forecast', route => route.fulfill({ json: {
+    ...forecast, budgetSpending: comparison, occasionalSpending: { ...forecast.occasionalSpending, endDate: date },
+    forecast: { ...forecast.forecast, date, points },
+  } }));
+  await page.route('https://*.supabase.co/rest/v1/budgets?*', route => route.fulfill({ json: limits }));
+  await page.route('https://*.supabase.co/rest/v1/personal_transactions?*', route => route.fulfill({
+    json: history, headers: { 'content-range':'0-16/17','access-control-expose-headers':'content-range' },
+  }));
+  await page.route('https://*.supabase.co/rest/v1/rpc/get_transaction_balance', route => route.fulfill({
+    json: {balance: 14287.65, previous_balance: 12776.65},
+  }));
+  await page.setViewportSize({width:1366,height:1200});
+  await page.goto('/');
+  await expect(page.locator('.sv-stat.m1 strong')).toHaveText(/^€2\.?760,00$/);
+  await expect(page.locator('.sv-land')).toHaveAttribute('data-period','alba');
+  for (const [hour, scene] of [['09','giorno'], ['17','tramonto'], ['20','notte']]) {
+    await localTime(hour);
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect(page.locator('.sv-land')).toHaveAttribute('data-period', scene);
+  }
+  await expect(page.locator('.sv-limit .sv-track')).toHaveCount(4);
+  await expect(page.locator('.sv-flow .recharts-line-curve')).toHaveCount(2);
+  await page.screenshot({path:info.outputPath('desktop.png'),fullPage:true});
+  await page.setViewportSize({width:390,height:844});
+  await expect(page.locator('.sv-mobile')).toBeVisible();
+  await page.screenshot({path:info.outputPath('mobile.png')});
+  await page.locator('.sv-filters').getByRole('button',{name:'Entrate'}).click();
+  await expect(page.locator('.sv-movement')).toHaveCount(4);
+  await page.locator('.sv-heading button').first().click();
+  await page.locator('#period-from').fill('2026-11-20');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.sv-stat.m1 strong')).toHaveText('€460,00');
+});
+
+test('Laguna keeps module back buttons aligned and returns to their parent on mobile', async ({page}) => {
+  await fixtures(page);
+  await page.route('https://*.supabase.co/rest/v1/profiles?*', route => route.fulfill({ json: {
+    id: 'profile', user_id: userId, language: 'it', default_currency: 'EUR',
+    permissions: { poker:true, fumo:true, fire:true, tcg:true, libreria:true },
+  }}));
+  await page.setViewportSize({width:390,height:844});
+  for (const path of ['/poker/hourly-earnings','/poker/rakeback','/fumo/cbd','/fire/standard','/fire/barista','/tcg/magic','/libreria/libri','/charts/income-expense']) {
+    await page.goto(path);
+    const parent = path.slice(0, path.lastIndexOf('/'));
+    const back = page.locator('main a[href="' + parent + '"]');
+    await expect(back).toBeVisible();
+    expect(await back.boundingBox()).toMatchObject({width:44,height:44});
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth), {message: path}).toBe(0);
+    await back.click();
+    await expect(page).toHaveURL(parent);
+  }
+});
+
 test('budget labels, category forms and family icons use the requested presentation', async ({ page }) => {
   await fixtures(page);
   await page.goto('/budget');
   await expect(page.getByText('Spesa saltuaria', { exact: true })).toHaveCount(1);
   await expect(page.getByText(/Mediana mensile \(ultimi 730 giorni\)|Media mensile su 12 mesi|Spese regolari:/)).toHaveCount(0);
   await page.goto('/categories');
+  await expect(page).toHaveURL(/\/settings#categories$/);
+  await expect(page.getByRole('dialog',{name:'Gestisci Categorie'})).toBeVisible();
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Nuova Categoria' }).click();
   await expect(page.getByRole('dialog', { name: 'Nuova Categoria' })).toBeVisible();
   await expect(page.getByText(/Per le spese saltuarie, il budget/)).toHaveCount(0);

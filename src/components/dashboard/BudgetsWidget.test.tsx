@@ -48,7 +48,7 @@ it('confronta il budget con la media dei totali mensili degli ultimi 180 giorni'
     <MemoryRouter><BudgetsWidget budgets={[budget]} transactions={transactions} /></MemoryRouter>
   );
 
-  expect(screen.getByText('Media mensile: ordinarie 180 giorni, saltuarie 730 giorni')).toBeTruthy();
+  expect(screen.queryByText(/Media mensile: ordinarie/)).toBeNull();
   const row = within(screen.getByRole('listitem'));
   expect(row.getByText('€240,00', { exact: false })).toBeTruthy();
   expect(row.getByText('/ €300,00')).toBeTruthy();

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import type { ReactNode } from 'react';
+import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -50,7 +51,7 @@ it.each([
   const client = new QueryClient();
   render(
     <QueryClientProvider client={client}>
-      <PokerHourlyEarnings />
+      <MemoryRouter><PokerHourlyEarnings /></MemoryRouter>
     </QueryClientProvider>,
   );
 

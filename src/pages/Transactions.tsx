@@ -11,14 +11,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import TransactionEditor from '@/components/TransactionEditor';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
-import { TransactionType, Transaction, CurrencyCode } from '@/lib/types';
+import { Transaction, CurrencyCode } from '@/lib/types';
 import { CategorySelect } from '@/components/CategorySelect';
 import { CURRENCY_SYMBOLS } from '@/lib/constants';
-import { parseAmount, todayLocalISO } from '@/lib/utils';
 import { Plus, Trash2, Pencil, Search, Calendar, HeartHandshake } from 'lucide-react';
 import { toast } from 'sonner';
 import { startOfMonth, endOfMonth, subMonths, startOfYear, endOfYear, subYears, isWithinInterval, parseISO } from 'date-fns';
@@ -27,27 +26,19 @@ type FilterPeriod = 'this_month' | 'last_month' | 'last_semester' | 'last_year' 
 
 export default function Transactions() {
   const { t } = useTranslation();
-  const { transactions, createTransaction, updateTransaction, deleteTransaction } = useTransactions();
-  const { incomeCategories, expenseCategories, categories: allCategories } = useCategories();
+  const mutations = useTransactions();
+  const { transactions, deleteTransaction } = mutations;
+  const { expenseCategories, categories: allCategories } = useCategories();
   const { defaultCurrency } = useProfile();
   const { permissions } = usePermissions();
   const { connection } = useCouplePairStatus();
-  const { mySharedTransactionIds, mySharedExpenses, partnerSharedExpenses, createSharedExpense, removeMySharedExpense, removePartnerSharedExpense } = useSharedExpenses(connection?.id ?? null);
+  const { mySharedTransactionIds, mySharedExpenses, partnerSharedExpenses, removeMySharedExpense, removePartnerSharedExpense } = useSharedExpenses(connection?.id ?? null);
 
   // Dialog states
   const [open, setOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [transactionToDelete, setTransactionToDelete] = useState<Transaction | null>(null);
-
-  // Form states
-  const [type, setType] = useState<TransactionType>('expense');
-  const [amount, setAmount] = useState('');
-  const [currency, setCurrency] = useState<CurrencyCode>(defaultCurrency);
-  const [categoryId, setCategoryId] = useState('');
-  const [description, setDescription] = useState('');
-  const [date, setDate] = useState(todayLocalISO());
-  const [isFetchingRate, setIsFetchingRate] = useState(false);
 
   // Filter states
   const [filterPeriod, setFilterPeriod] = useState<FilterPeriod>('this_month');
@@ -58,39 +49,8 @@ export default function Transactions() {
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
   const [filterOnlyShared, setFilterOnlyShared] = useState(false);
 
-  // Couple sharing form states
-  const [isShared, setIsShared] = useState(false);
-  const [splitMode, setSplitMode] = useState<'equal' | 'custom'>('equal');
-  const [partnerAmount, setPartnerAmount] = useState('');
-
-  const categories = type === 'income' ? incomeCategories : expenseCategories;
-
-  const resetForm = () => {
-    setType('expense');
-    setAmount('');
-    setCurrency(defaultCurrency);
-    setCategoryId('');
-    setDescription('');
-    setDate(todayLocalISO());
-    setEditingTransaction(null);
-    setIsShared(false);
-    setSplitMode('equal');
-    setPartnerAmount('');
-  };
-
-  const openCreateDialog = () => {
-    resetForm();
-    setOpen(true);
-  };
-
-  const openEditDialog = (t: Transaction) => {
-    setEditingTransaction(t);
-    setType(t.type);
-    setAmount(String(t.amount));
-    setCurrency((t.currency || defaultCurrency) as CurrencyCode);
-    setCategoryId(t.category_id || '');
-    setDescription(t.description || '');
-    setDate(t.date);
+  const openEditDialog = (tx: Transaction) => {
+    setEditingTransaction(tx);
     setOpen(true);
   };
 
@@ -109,84 +69,6 @@ export default function Transactions() {
     } catch {
       toast.error(t("Errore durante l'eliminazione"));
     }
-  };
-
-  const fetchExchangeRate = async (from: CurrencyCode): Promise<number> => {
-    if (from === 'EUR') return 1;
-    try {
-      const resp = await fetch(`https://api.frankfurter.app/latest?from=${from}&to=EUR`);
-      if (!resp.ok) return 1;
-      const data = await resp.json();
-      return data.rates?.EUR ?? 1;
-    } catch {
-      return 1;
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const parsedAmount = parseAmount(amount);
-    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
-      toast.error(t('Importo non valido'), { description: t('Inserisci un importo maggiore di zero.') });
-      return;
-    }
-    setIsFetchingRate(true);
-    try {
-      const exchange_rate_eur = await fetchExchangeRate(currency);
-      if (editingTransaction) {
-        await updateTransaction.mutateAsync({
-          id: editingTransaction.id,
-          type,
-          amount: parsedAmount,
-          currency,
-          exchange_rate_eur,
-          category_id: categoryId || undefined,
-          description: description || undefined,
-          date,
-        });
-        toast(t('Transazione modificata!'));
-      } else {
-        const newTx = await createTransaction.mutateAsync({
-          type,
-          amount: parsedAmount,
-          currency,
-          exchange_rate_eur,
-          category_id: categoryId || undefined,
-          description: description || undefined,
-          date,
-        });
-        // Mark as shared with partner if toggled
-        if (isShared && connection?.id) {
-          try {
-            const customPartner = splitMode === 'custom' ? parseAmount(partnerAmount) : null;
-            if (splitMode === 'custom' && (customPartner == null || !Number.isFinite(customPartner) || customPartner <= 0 || customPartner >= parsedAmount)) {
-              throw new Error(t('La quota del partner deve essere maggiore di zero e minore del totale.'));
-            }
-            await createSharedExpense.mutateAsync({
-              connection_id: connection.id,
-              original_tx_id: newTx.id,
-              couple_category_name: categoryId ? allCategories.find(c => c.id === categoryId)?.name || null : null,
-              split_mode: splitMode,
-              partner_amount: customPartner,
-            });
-          } catch (err) {
-            toast.error(t('Spesa salvata, ma condivisione fallita'), { description: (err as Error).message });
-          }
-        }
-        toast(t('Transazione aggiunta!'));
-      }
-      setOpen(false);
-      resetForm();
-    } catch {
-      toast.error(t('Errore'));
-    } finally {
-      setIsFetchingRate(false);
-    }
-  };
-
-  const handleCloseDialog = (isOpen: boolean) => {
-    setOpen(isOpen);
-    if (!isOpen) resetForm();
   };
 
   // Filter transactions
@@ -316,119 +198,9 @@ export default function Transactions() {
             <h1 className="text-3xl font-display font-bold">{t('Transazioni')}</h1>
             <p className="text-muted-foreground">{t('Gestisci entrate e uscite')}</p>
           </div>
-          <Dialog open={open} onOpenChange={handleCloseDialog}>
-            <DialogTrigger asChild>
-              <Button onClick={openCreateDialog}><Plus className="w-4 h-4 mr-2" />{t('Nuova')}</Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>{editingTransaction ? t('Modifica Transazione') : t('Nuova Transazione')}</DialogTitle>
-              </DialogHeader>
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="grid grid-cols-2 gap-2">
-                  <Button type="button" variant={type === 'expense' ? 'default' : 'outline'} onClick={() => setType('expense')}>{t('Uscita')}</Button>
-                  <Button type="button" variant={type === 'income' ? 'default' : 'outline'} onClick={() => setType('income')}>{t('Entrata')}</Button>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <Label>{t('Importo')}</Label>
-                    <Input type="number" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} required />
-                  </div>
-                  <div>
-                    <Label>{t('Valuta')}</Label>
-                    <Select value={currency} onValueChange={v => setCurrency(v as CurrencyCode)}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {(Object.keys(CURRENCY_SYMBOLS) as CurrencyCode[]).map(code => (
-                          <SelectItem key={code} value={code}>{code} ({CURRENCY_SYMBOLS[code]})</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    {currency !== 'EUR' && (
-                      <p className="text-xs text-muted-foreground mt-1">{t('Il cambio EUR viene salvato al momento del salvataggio')}</p>
-                    )}
-                  </div>
-                </div>
-                <div><Label>{t('Categoria')}</Label>
-                  <CategorySelect
-                    categories={allCategories}
-                    value={categoryId}
-                    onValueChange={setCategoryId}
-                    placeholder={t('Seleziona')}
-                    filterType={type}
-                    disablePortal
-                  />
-                </div>
-                <div><Label>{t('Descrizione')}</Label><Input value={description} onChange={e => setDescription(e.target.value)} /></div>
-                <div><Label>{t('Data')}</Label><Input type="date" value={date} onChange={e => setDate(e.target.value)} /></div>
-
-                {/* Couple sharing toggle — only when creating an expense with active connection */}
-                {!editingTransaction && permissions?.couple_expenses && connection && type === 'expense' && (
-                  <div className="space-y-3 p-3 rounded-lg border border-border bg-muted/30">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <HeartHandshake className="w-4 h-4 text-rose-400" />
-                        <Label className="cursor-pointer">{t('Condividi con il partner')}</Label>
-                      </div>
-                      <Switch checked={isShared} onCheckedChange={setIsShared} />
-                    </div>
-                    {isShared && (
-                      <>
-                        <div>
-                          <Label className="text-xs text-muted-foreground">{t('Divisione')}</Label>
-                          <Select value={splitMode} onValueChange={(v) => setSplitMode(v as 'equal' | 'custom')}>
-                            <SelectTrigger>
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="equal">{t('50 / 50 (predefinito)')}</SelectItem>
-                              <SelectItem value="custom">{t('Importi personalizzati')}</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        {splitMode === 'custom' && (
-                          <div className="grid grid-cols-2 gap-2">
-                            <div>
-                              <Label className="text-xs text-muted-foreground">{t('Quota tua (€)')}</Label>
-                              <Input
-                                type="number"
-                                step="0.01"
-                                placeholder="0,00"
-                                value={(() => {
-                                  const total = parseAmount(amount);
-                                  const partner = parseAmount(partnerAmount);
-                                  if (!Number.isFinite(total) || !Number.isFinite(partner)) return '';
-                                  return String(Math.round((total - partner) * 100) / 100);
-                                })()}
-                                disabled
-                              />
-                            </div>
-                            <div>
-                              <Label className="text-xs text-muted-foreground">{t('Quota partner (€)')}</Label>
-                              <Input
-                                type="number"
-                                step="0.01"
-                                placeholder="0,00"
-                                value={partnerAmount}
-                                onChange={(e) => setPartnerAmount(e.target.value)}
-                              />
-                            </div>
-                          </div>
-                        )}
-                      </>
-                    )}
-                  </div>
-                )}
-
-                <Button type="submit" className="w-full" disabled={isFetchingRate}>
-                  {(() => {
-                    if (isFetchingRate) return t('Recupero cambio...');
-                    return editingTransaction ? t('Aggiorna') : t('Salva');
-                  })()}
-                </Button>
-              </form>
-            </DialogContent>
-          </Dialog>
+          <Button onClick={() => setOpen(true)}><Plus className="w-4 h-4 mr-2" />{t("Nuova")}</Button>
+          {open && <TransactionEditor editingTransaction={editingTransaction} defaultCurrency={defaultCurrency}
+            mutations={mutations} onClose={() => { setOpen(false); setEditingTransaction(null); }} />}
         </div>
 
         {/* Filters */}
@@ -615,10 +387,10 @@ export default function Transactions() {
                         </AlertDialogContent>
                       </AlertDialog>
                     )}
-                    <Button variant="ghost" size="icon" onClick={() => openEditDialog(tx)}>
+                    <Button variant="ghost" size="icon" aria-label={t('Modifica Transazione')} onClick={() => openEditDialog(tx)}>
                       <Pencil className="w-4 h-4" />
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={() => openDeleteConfirm(tx)}>
+                    <Button variant="ghost" size="icon" aria-label={t('Elimina')} onClick={() => openDeleteConfirm(tx)}>
                       <Trash2 className="w-4 h-4" />
                     </Button>
                   </div>

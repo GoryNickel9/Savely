@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Shield, ArrowLeft } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Shield } from 'lucide-react';
+import BackPageHeading from '@/components/layout/BackPageHeading';
 import { LEGAL_APP } from '@/lib/legalContents';
 
 /**
@@ -30,20 +30,13 @@ export default function LegalLayout({
             </div>
             <span className="text-xl font-display font-bold">{LEGAL_APP.name}</span>
           </Link>
-          <Button variant="ghost" size="sm" asChild>
-            <Link to="/">
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              {t("Torna all'app")}
-            </Link>
-          </Button>
         </div>
       </header>
 
       {/* Content */}
       <main className="max-w-3xl mx-auto px-4 sm:px-6 py-10">
         <div className="mb-8">
-          <h1 className="text-3xl font-display font-bold mb-2">{title}</h1>
-          {subtitle && <p className="text-muted-foreground">{subtitle}</p>}
+          <BackPageHeading to="/" backLabel={t("Torna all'app")} title={title} subtitle={subtitle} />
         </div>
 
         <article className="prose-legal space-y-8 text-foreground/90 leading-relaxed">

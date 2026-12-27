@@ -1,80 +1,77 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import type { Permissions } from '@/lib/types';
+import { defaults, navigation, readMenu } from './navigation';
 import Sidebar from './Sidebar';
 
-const mocks = vi.hoisted(() => ({ permissions: null as Permissions | null }));
+const all: Permissions = {
+  admin: false, couple_expenses: true, poker: true, fumo: true,
+  fire: true, tcg: true, libreria: true,
+};
+const mocks = vi.hoisted(() => ({ signOut: vi.fn() }));
+vi.mock('@/hooks/useProfile', () => ({ useProfile: () => ({ profile: null }) }));
 vi.mock('@/hooks/useAuth', () => ({
-  useAuth: () => ({ signOut: vi.fn(), user: { email: 'test@example.com' } }),
-}));
-vi.mock('@/hooks/usePermissions', () => ({
-  usePermissions: () => ({ permissions: mocks.permissions }),
+  useAuth: () => ({ signOut: mocks.signOut, user: { email: 'test@example.com' } }),
 }));
 
-beforeEach(() => {
-  mocks.permissions = {
-    admin: false, couple_expenses: true, poker: true, fumo: true,
-    fire: true, tcg: true, libreria: true,
-  };
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
 });
-afterEach(cleanup);
 
-function renderSidebar(path = '/', collapsed = false) {
-  const onMobileOpenChange = vi.fn();
+function show(permissions: Permissions | null, collapsed = false) {
+  const { links } = navigation(readMenu('test'), permissions);
+  const onToggleCollapse = vi.fn();
   render(
-    <MemoryRouter initialEntries={[path]}>
-      <Sidebar mobileOpen onMobileOpenChange={onMobileOpenChange} collapsed={collapsed} />
-    </MemoryRouter>,
+    <MemoryRouter initialEntries={['/tcg/magic']}>
+      <Sidebar links={links} collapsed={collapsed} onToggleCollapse={onToggleCollapse} />
+    </MemoryRouter>
   );
-  return { onMobileOpenChange };
+  return { nav: within(screen.getByRole('navigation')), onToggleCollapse };
 }
 
-it('raggruppa e ordina le voci richieste nel menu desktop e mobile', () => {
-  renderSidebar();
-  for (const nav of screen.getAllByRole('navigation')) {
-    expect(within(nav).getAllByRole('heading').map((heading) => heading.textContent))
-      .toEqual(['Dashboard', 'Budgeting', 'Finance', 'Altro']);
-    const expected = [
-      ['Dashboard', 'Transazioni'],
-      ['Budget', 'Spese Ricorrenti', 'Budget Familiare'],
-      ['Portfolio', 'Insights', 'Grafici'],
-      ['Poker', 'Fumo', 'FIRE', 'TCG', 'Libreria'],
-    ];
-    expect(within(nav).getAllByRole('region').map((group) =>
-      within(group).getAllByRole('link').map((link) => link.textContent),
-    )).toEqual(expected);
-    expect(within(nav).queryByRole('link', { name: 'Uscite Ricorrenti' })).toBeNull();
-  }
+it('mantiene Dashboard e Transazioni in testa e apre le opzioni dal profilo', () => {
+  const { nav } = show(all);
+  expect(nav.getAllByRole('link').map(a => a.getAttribute('href'))).toEqual([
+    '/', '/transactions', '/budget', '/portfolio', '/insights', '/charts', '/recurring',
+    '/couple-budget', '/poker', '/fumo', '/fire', '/tcg', '/libreria',
+  ]);
+  expect(screen.getByRole('link', {name: /test · Opzioni/}).getAttribute('href')).toBe('/settings');
+  fireEvent.click(screen.getByRole('button', { name: 'Esci' }));
+  expect(mocks.signOut).toHaveBeenCalledOnce();
 });
 
-it('nasconde le voci riservate e il gruppo Altro quando i permessi sono assenti', () => {
-  mocks.permissions = null;
-  renderSidebar();
-  for (const nav of screen.getAllByRole('navigation')) {
-    expect(within(nav).queryByRole('region', { name: 'Altro' })).toBeNull();
-    expect(within(nav).queryByRole('link', { name: 'Budget Familiare' })).toBeNull();
-    expect(within(nav).getAllByRole('link').map((link) => link.getAttribute('href')))
-      .toEqual(['/', '/transactions', '/budget', '/recurring', '/portfolio', '/insights', '/charts']);
-  }
+it('ignora moduli riservati, duplicati e tentativi di nascondere le voci fisse', () => {
+  localStorage.setItem('test', JSON.stringify({
+    order: ['/admin','/fumo','/charts','/charts','/categories','/transactions'],
+    hidden: ['/','/transactions','/budget'],
+  }));
+  const { nav } = show(null);
+  expect(nav.getAllByRole('link').map(a => a.getAttribute('href'))).toEqual([
+    '/', '/transactions', '/charts', '/portfolio', '/insights', '/recurring',
+  ]);
+  expect(readMenu('other')).toEqual(defaults);
 });
 
-it('mostra soltanto i moduli abilitati senza cambiare il loro ordine', () => {
-  mocks.permissions = { ...mocks.permissions!, couple_expenses: false, poker: false, fire: false, libreria: false };
-  renderSidebar();
-  for (const nav of screen.getAllByRole('navigation')) {
-    const other = within(nav).getByRole('region', { name: 'Altro' });
-    expect(within(other).getAllByRole('link').map((link) => link.textContent)).toEqual(['Fumo', 'TCG']);
-  }
+it('limita anche la personalizzazione ai permessi effettivi', () => {
+  const {items, links} = navigation(defaults, { ...all, admin:true, poker:false, fire:false, libreria:false });
+  expect(items.map(([id]) => id)).toEqual([
+    '/budget','/portfolio','/insights','/charts','/recurring','/couple-budget','/fumo','/tcg','/admin',
+  ]);
+  expect(links.slice(2)).toEqual(items);
+});
+
+it('ripristina un menu leggibile se le preferenze sono danneggiate', () => {
+  localStorage.setItem('test', '{');
+  expect(readMenu('test')).toEqual(defaults);
 });
 
 it('mantiene i nomi accessibili in modalità compatta e attiva il modulo della sottopagina', () => {
-  const { onMobileOpenChange } = renderSidebar('/tcg/collection', true);
-  for (const nav of screen.getAllByRole('navigation')) {
-    expect(within(nav).getByRole('link', { name: 'TCG' }).getAttribute('aria-current')).toBe('page');
-    expect(within(nav).getByRole('link', { name: 'Dashboard' }).hasAttribute('aria-current')).toBe(false);
-  }
-  fireEvent.click(within(screen.getAllByRole('navigation')[0]).getByRole('link', { name: 'Budget' }));
-  expect(onMobileOpenChange).toHaveBeenCalledWith(false);
+  const { nav, onToggleCollapse } = show(all, true);
+  expect(nav.getByRole('link', { name: 'TCG' }).getAttribute('aria-current')).toBe('page');
+  expect(nav.getByRole('link', { name: 'Dashboard' }).hasAttribute('aria-current')).toBe(false);
+  fireEvent.click(screen.getByRole('button',{name:'Barra laterale'}));
+  expect(onToggleCollapse).toHaveBeenCalledOnce();
 });

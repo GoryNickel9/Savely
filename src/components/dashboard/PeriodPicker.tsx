@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { format, parseISO } from 'date-fns';
-import { it } from 'date-fns/locale';
+import { enGB, it } from 'date-fns/locale';
 import { CalendarRange, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -47,20 +47,20 @@ function capitalize(s: string): string {
 }
 
 /** Etichetta compatta dello stile "1 – 27 Agosto 2026". */
-function rangeLabel(from: Date, to: Date): string {
+function rangeLabel(from: Date, to: Date, locale: typeof it): string {
   const sameDay = toISODate(from) === toISODate(to);
-  if (sameDay) return capitalize(format(from, 'd MMMM yyyy', { locale: it }));
+  if (sameDay) return capitalize(format(from, 'd MMMM yyyy', { locale }));
   const sameYear = from.getFullYear() === to.getFullYear();
-  if (sameYear) {
-    return capitalize(`${format(from, 'd', { locale: it })} – ${format(to, 'd MMMM yyyy', { locale: it })}`);
+  if (sameYear && from.getMonth() === to.getMonth()) {
+    return capitalize(`${format(from, 'd', { locale })} – ${format(to, 'd MMMM yyyy', { locale })}`);
   }
   return capitalize(
-    `${format(from, 'd MMM yy', { locale: it })} – ${format(to, 'd MMM yy', { locale: it })}`,
+    `${format(from, 'd MMM yy', { locale })} – ${format(to, 'd MMM yy', { locale })}`,
   );
 }
 
 export default function PeriodPicker({ selection, onChange }: PeriodPickerProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const range = resolvePeriod(selection);
 
   const handleCustom = (which: 'from' | 'to', value: string) => {
@@ -81,7 +81,7 @@ export default function PeriodPicker({ selection, onChange }: PeriodPickerProps)
           className="h-10 w-full gap-2 rounded-lg border-border bg-card px-4 text-sm font-medium text-card-foreground shadow-sm hover:bg-muted/60 md:w-auto"
         >
           <CalendarRange className="h-4 w-4 text-muted-foreground" />
-          {rangeLabel(range.from, range.to)}
+          {rangeLabel(range.from, range.to, i18n.language === "en" ? enGB : it)}
           <ChevronDown className="h-4 w-4 text-muted-foreground" />
         </Button>
       </PopoverTrigger>

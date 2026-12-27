@@ -64,26 +64,25 @@ L'app è una **single-page application** con autenticazione Supabase, stato serv
 
 L'app è organizzata in **moduli**. Le sezioni base sono disponibili per ogni utente autenticato; i moduli specializzati richiedono un permesso specifico (vedi [Sistema di permessi](#sistema-di-permessi)).
 
-Il menu laterale, condiviso da desktop e drawer mobile, raggruppa le voci in Dashboard (Dashboard, Transazioni), Budgeting (Budget, Budget Familiare), Finance (Portfolio, Insights, Grafici) e Altro (Poker, Fumo, FIRE, TCG, Libreria). Le voci riservate compaiono solo con il relativo permesso; i gruppi vuoti sono nascosti. Uscite Ricorrenti resta disponibile alla route `/recurring`, ma non compare nel menu.
+Nella web app Laguna, Dashboard e Transazioni restano in cima al menu. Per spostare o nascondere le altre voci, seleziona il tuo nome e apri **Opzioni → Personalizza menu**. Puoi trascinare le voci o usare le frecce. Il browser salva ordine e visibilità per account su questo dispositivo. Il menu include solo i moduli autorizzati.
 
 Insights mostra una previsione di fine mese basata su 180 giorni per le ordinarie e 730 per le saltuarie, il dettaglio per categoria, il budget mensile ottenuto sommando i budget delle categorie e i segnali sulle spese. Il modello, le verifiche e i limiti sono descritti in [Insights e previsione delle spese](docs/INSIGHTS.md).
 
 ### 🧩 Moduli base (tutti gli utenti autenticati)
 
 #### 📊 Dashboard (`/`)
-La pagina di benvenuto che riassume lo stato delle tue finanze in un colpo d'occhio:
 - **Saldo totale** cumulato fino alla fine del periodo selezionato, calcolato su Supabase usando tutte le transazioni attive e il cambio in EUR registrato. La card non dipende dal numero di movimenti caricati nel browser.
 - **Andamento entrate e uscite** con aggregazione giornaliera per tutto il periodo selezionato nella Dashboard.
-- **Statistiche del mese corrente** — entrate e uscite del mese in corso.
-- **Statistiche dell'anno corrente** — entrate e uscite da inizio anno.
-- **Performance Portfolio** — valore, P&L (assoluto e percentuale) delle posizioni aperte (solo strumenti di investimento).
+- **Entrate, uscite e risparmio** in euro per il periodo selezionato. Il paesaggio del saldo segue l’ora locale del dispositivo e cambia alle 6, alle 9, alle 17 e alle 20.
+- **Spese per categoria** con importi e percentuali selezionabili nel grafico ad anello.
+- **Nuova transazione** apre lo stesso modulo della pagina Transazioni.
 - **Budget mensili** confrontati con la media mensile su 180 giorni delle spese ordinarie o su 730 giorni delle saltuarie, come nella pagina Budget. Il widget mostra le quattro categorie con la percentuale di utilizzo più alta, indipendentemente dal periodo selezionato nella Dashboard.
 - Le barre budget sono verdi sotto il 75%, gialle dal 75% a meno del 100% e rosse dal 100%. Oltre il limite, la barra resta piena e il widget mostra la percentuale reale.
-- **Ultime transazioni** inserite.
+- **Transazioni recenti** mostra fino a cinque movimenti del periodo. Puoi filtrare per entrate o uscite.
 
 #### 💸 Transazioni (`/transactions`)
 Il cuore della contabilità quotidiana:
-- Inserimento, modifica (inline) ed eliminazione di entrate e uscite.
+- Inserimento, modifica ed eliminazione di entrate e uscite.
 - **Multi-valuta**: ogni transazione può essere in EUR, USD, GBP, CHF, JPY, CNY o IDR; l'importo viene **convertito automaticamente in EUR** al tasso di cambio del giorno dell'operazione (API Frankfurter).
 - **Categorizzazione**: ogni transazione è associata a una categoria personalizzata (con icona/colore).
 - **Filtri avanzati**: per periodo (questo mese, mese scorso, semestre, quest'anno, anno scorso, range personalizzato), per categoria e per ricerca testuale;filtro "solo condivise" per chi usa il Budget Familiare.
@@ -105,8 +104,8 @@ Per pianificare e monitorare la spesa mensile:
 - **Monitoraggio in tempo reale** dell'avanzamento con barre di progresso e indicatori visivi (sotto/sopra budget).
 - Riepilogo dei totali: budget atteso totale vs. spesa mensile di riferimento (media) e differenza.
 
-#### 📁 Categorie (`/categories`)
-Gestione delle categorie personalizzate in una pagina dedicata: creazione, modifica ed eliminazione con **icona (emoji)**, **colore** e tipo (entrata/uscita). Le stesse funzioni restano disponibili anche dalle Impostazioni.
+#### 📁 Gestione Categorie
+Apri **Opzioni → Gestione Categorie** per creare, modificare o eliminare categorie e scegliere icona, colore e tipo. Il vecchio indirizzo /categories apre la stessa finestra.
 
 #### 📈 Portfolio (`/portfolio`)
 Per tracciare i tuoi investimenti e il loro valore nel tempo:
@@ -139,7 +138,7 @@ Segnali automatici generati dai tuoi dati finanziari, senza query aggiuntive (tu
 
 Gli insight sono ordinati per severità (⚠️ attenzione → ✅ positivo → ℹ️ info) e filtrabili per tipo. La logica è pura e completamente testata in `src/lib/insights.ts` (`generateInsights`).
 
-#### ⚙️ Impostazioni (`/settings`)
+#### ⚙️ Opzioni (`/settings`)
 Gestione del proprio account e dei dati (pagina suddivisa in sezioni dedicate):
 - **Informazioni Account**: modifica credenziali (email, password) con verifica della password attuale, logout.
 - **Lingua**: scelta della lingua dell'interfaccia (italiano / inglese).
@@ -221,7 +220,7 @@ Per gestire le finanze condivise con un partner:
 Tutte le pagine sono localizzate con **react-i18next**:
 
 - Lingue supportate: **italiano** (default) e **inglese** — dizionari in `src/i18n/locales/{it,en}.json`.
-- Selettore lingua nelle **Impostazioni** (`LanguageSection`).
+- Selettore lingua nelle **Opzioni** (`LanguageSection`).
 - La lingua è applicata ai testi di UI, toast e messaggi di errore.
 - `scripts/extract-i18n-keys.mjs` estrae le chiavi per l'audit dei dizionari; uno **smoke test** Vitest (`src/i18n/smoke.test.ts`) verifica l'inizializzazione.
 
@@ -229,10 +228,8 @@ Tutte le pagine sono localizzate con **react-i18next**:
 
 ## Mobile e PWA
 
-L'app è progettata per un uso mobile-first:
-
 - **PWA installabile**: `manifest.webmanifest` con icone (192/512 + maskable), `theme-color`, display standalone e meta tag iOS (`apple-touch-icon`).
-- **Bottom navigation** su schermi piccoli: 4 tab frequenti + drawer "Altro" per tutte le sezioni (`components/layout/BottomNav.tsx`).
+- **Barra di navigazione web** su schermi piccoli con le due voci fisse e le prime due voci visibili. **Altro** raccoglie le sezioni rimanenti (`components/layout/BottomNav.tsx`).
 - **Dialog responsive**: `max-height` con fallback `dvh` e scroll interno su mobile, margini ridotti.
 - **Touch target** adeguati, rispetto delle **safe-area** (`viewport-fit=cover`) e fix di overflow orizzontali (es. pagine TCG).
 - Script di audit in `scripts/`: `mobile-check.mjs` (screenshot a 375px + rilevamento overflow orizzontale), `dialog-mobile-check.mjs` e `dialog-transaction-repro.mjs` (verifiche dialog).
@@ -295,7 +292,7 @@ Savely/
 
 ### Route guard
 
-L'app usa un'unica guard `PermissionRoute`: senza prop `perm` richiede solo l'autenticazione (Dashboard, Transazioni, Uscite Ricorrenti, Budget, Categorie, Portfolio, Grafici, Insights, Impostazioni); con `perm="poker|fumo|fire|tcg|libreria|couple_expenses|admin"` richiede anche il permesso corrispondente. Le rotte pubbliche (`/auth`, `/auth/callback`, `/reset-password`, `/privacy`, `/cookies`, `/terms`, NotFound) non sono protette.
+L'app usa un'unica guard `PermissionRoute`: senza prop `perm` richiede solo l'autenticazione (Dashboard, Transazioni, Uscite Ricorrenti, Budget, Categorie, Portfolio, Grafici, Insights, Opzioni); con `perm="poker|fumo|fire|tcg|libreria|couple_expenses|admin"` richiede anche il permesso corrispondente. Le rotte pubbliche (`/auth`, `/auth/callback`, `/reset-password`, `/privacy`, `/cookies`, `/terms`, NotFound) non sono protette.
 
 ### Note su qualità e performance
 
@@ -466,7 +463,7 @@ Esporta tutti i dati in un unico file Excel con i fogli Transazioni, Categorie, 
 | `/api/android-update?channel=stable\|preview` | Versione e checksum Android tramite GitHub; metadati pubblici, senza credenziali o URL diretti all’APK |
 | `/api/android-download?tag=…&sha256=…` | Download APK con sessione Supabase verificata sul server; stream GitHub, versione fissata e checksum controllato |
 
-Il pulsante **Impostazioni → App Android → Scarica APK Android** scarica l’ultima versione pubblicata, comprese le alpha, dopo il login. L’APK viene verificato prima di essere salvato dal browser. Il proxy è attivo in produzione dal 24 ottobre 2026 e usa un token server con sola lettura di `Savely-Android`, che rimane privata. La code35 è pubblicata: chi usa una versione fino alla code34 deve installarla dalla webapp sopra quella esistente, senza disinstallarla. Configurazione, contratto Android e verifiche sono in [docs/ANDROID_DISTRIBUTION.md](docs/ANDROID_DISTRIBUTION.md).
+Il pulsante **Opzioni → App Android → Scarica APK Android** scarica l’ultima versione pubblicata, comprese le alpha, dopo il login. L’APK viene verificato prima di essere salvato dal browser. Il proxy è attivo in produzione dal 24 ottobre 2026 e usa un token server con sola lettura di `Savely-Android`, che rimane privata. La code35 è pubblicata: chi usa una versione fino alla code34 deve installarla dalla webapp sopra quella esistente, senza disinstallarla. Configurazione, contratto Android e verifiche sono in [docs/ANDROID_DISTRIBUTION.md](docs/ANDROID_DISTRIBUTION.md).
 
 ---
 

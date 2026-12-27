@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
-import { Link } from 'react-router';
-import { LogOut, Download, Trash2, ShieldCheck, FileText } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router';
+import { LogOut, Download, Trash2, ShieldCheck, FileText, ListOrdered, ListFilter } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   AlertDialog,
@@ -36,11 +35,12 @@ import AndroidDownloadSection from '@/components/settings/AndroidDownloadSection
  * @/components/settings (TD-006). Le uniche logiche rimaste qui sono la
  * sezione Privacy (condivide il dialog Import/Export) e la Zona Pericolo.
  */
-export default function Settings() {
+export default function Settings({ title, showMenu = true }: { title?: string; showMenu?: boolean } = {}) {
   const { signOut } = useAuth();
   const { permissions } = usePermissions();
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { hash } = useLocation();
 
   // Controllato qui perché il dialog è aperto sia dalla sezione
   // Import/Export sia dal bottone di esportazione nella sezione Privacy.
@@ -51,7 +51,7 @@ export default function Settings() {
     <MainLayout>
       <div className="space-y-6">
         <div>
-          <h1 className="text-3xl font-display font-bold">{t('Impostazioni')}</h1>
+          <h1 className="text-3xl font-display font-bold">{title ?? t('Opzioni')}</h1>
           <p className="text-muted-foreground">{t('Gestisci il tuo account')}</p>
         </div>
 
@@ -62,7 +62,20 @@ export default function Settings() {
           <ThemeSection />
           <AndroidDownloadSection />
           <ImportExportSection open={importExportDialogOpen} onOpenChange={setImportExportDialogOpen} />
-          <CategoriesSection />
+          {showMenu && (
+            <div className="border-t border-border pt-6">
+              <h3 className="font-medium mb-4 flex items-center gap-2">
+                <ListOrdered className="w-5 h-5" aria-hidden/>
+                {t('Personalizza menu')}
+              </h3>
+              <Button asChild variant="outline" className="w-full sm:w-auto">
+                <Link id="menu" className="sv-menu-entry" to="/settings?menu">
+                  <ListFilter aria-hidden/>{t('Gestisci menu')}
+                </Link>
+              </Button>
+            </div>
+          )}
+          <CategoriesSection initiallyOpen={hash === '#categories'} />
 
           {/* Couple Expenses Section */}
           {permissions?.couple_expenses && <CoupleSettingsSection />}
@@ -77,7 +90,7 @@ export default function Settings() {
               {t('Privacy e Dati')}
             </h3>
             <p className="text-sm text-muted-foreground">
-              {t('In conformityà al Regolamento (UE) 2016/679 (GDPR), hai diritto di accedere, rettificare, cancellare, esportare (portabilità) e opporti al trattamento dei tuoi dati personali.')}
+              {t('In conformità al Regolamento (UE) 2016/679 (GDPR), hai diritto di accedere, rettificare, cancellare, esportare (portabilità) e opporti al trattamento dei tuoi dati personali.')}
             </p>
             <div className="flex flex-wrap gap-2">
               <Button
@@ -93,6 +106,12 @@ export default function Settings() {
                   <FileText className="w-4 h-4 mr-2" />
                   {t('Privacy Policy')}
                 </Link>
+              </Button>
+              <Button asChild variant="outline" className="w-full sm:w-auto">
+                <Link to="/cookies"><FileText />{t("Cookie")}</Link>
+              </Button>
+              <Button asChild variant="outline" className="w-full sm:w-auto">
+                <Link to="/terms"><FileText />{t("Termini")}</Link>
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">

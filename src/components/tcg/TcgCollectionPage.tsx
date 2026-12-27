@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback } from 'react';
-import { Link } from 'react-router';
+import BackPageHeading from '@/components/layout/BackPageHeading';
 import MainLayout from '@/components/layout/MainLayout';
 import { useTcgCards } from '@/hooks/useTcgCards';
 import { CARD_CONDITION_LABELS, CardCondition, TcgCard, TcgGame } from '@/lib/types';
@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Plus, Trash2, Search, Loader2, Pencil, ArrowLeft } from 'lucide-react';
+import { Plus, Trash2, Search, Loader2, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { parseAmount, todayLocalISO } from '@/lib/utils';
@@ -208,13 +208,12 @@ export default function TcgCollectionPage({
     <MainLayout>
       <div className="space-y-6">
         <div className="flex items-center justify-between flex-wrap gap-4">
-          <div>
-            <Link to="/tcg" className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-1">
-              <ArrowLeft className="w-4 h-4" />{t('Collezione TCG')}
-            </Link>
-            <h1 className="text-3xl font-display font-bold">{t(title)}</h1>
-            <p className="text-muted-foreground">{t(subtitle)}</p>
-          </div>
+          <BackPageHeading
+            to="/tcg"
+            backLabel={t('Torna alla collezione TCG')}
+            title={t(title)}
+            subtitle={t(subtitle)}
+          />
           <Dialog open={open} onOpenChange={(o) => { if (!o) resetDialog(); else setOpen(true); }}>
             <DialogTrigger asChild>
               <Button><Plus className="w-4 h-4 mr-2" />{t('Aggiungi Carta')}</Button>

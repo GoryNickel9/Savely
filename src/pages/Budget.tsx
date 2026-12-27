@@ -16,6 +16,7 @@ import { parseAmount, todayLocalISO } from '@/lib/utils';
 import { getBudgetReferenceSpending } from '@/lib/budgetSpending';
 import { useSpendingForecast } from '@/hooks/useSpendingForecast';
 import { CategorySelect } from '@/components/CategorySelect';
+import { Link } from 'react-router';
 
 export default function Budget() {
   const { t } = useTranslation();
@@ -56,7 +57,9 @@ export default function Budget() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await createBudget.mutateAsync({ category_id: categoryId, amount: parseAmount(amount) });
+      const value = parseAmount(amount);
+      if (!availableCategories.some(category => category.id === categoryId) || !Number.isFinite(value) || value <= 0) return;
+      await createBudget.mutateAsync({ category_id: categoryId, amount: value });
       toast(t('Budget creato!'));
       setOpen(false);
       setCategoryId('');
@@ -110,7 +113,12 @@ export default function Budget() {
               <DialogTrigger asChild><Button><Plus className="w-4 h-4 mr-2" />{t('Nuovo Budget')}</Button></DialogTrigger>
               <DialogContent>
                 <DialogHeader><DialogTitle>{t('Nuovo Budget')}</DialogTitle></DialogHeader>
-                <form onSubmit={handleSubmit} className="space-y-4">
+                {availableCategories.length === 0 ? (
+                  <div className="space-y-4">
+                    <p className="text-sm text-muted-foreground">{t('Non ci sono categorie di spesa senza budget. Puoi modificare un budget esistente o aggiungere una categoria.')}</p>
+                    <Button asChild className="w-full"><Link to="/settings#categories">{t('Gestione Categorie')}</Link></Button>
+                  </div>
+                ) : <form onSubmit={handleSubmit} className="space-y-4">
                   <CategorySelect
                     categories={availableCategories}
                     value={categoryId}
@@ -119,9 +127,9 @@ export default function Budget() {
                     filterType="expense"
                     disablePortal
                   />
-                  <Input type="number" placeholder={t('Importo')} value={amount} onChange={e => setAmount(e.target.value)} required />
-                  <Button type="submit" className="w-full">{t('Crea')}</Button>
-                </form>
+                  <Input aria-label={t('Importo')} type="number" step="0.01" min="0.01" placeholder={t('Importo')} value={amount} onChange={e => setAmount(e.target.value)} required />
+                  <Button type="submit" className="w-full" disabled={createBudget.isPending || !categoryId || !(parseAmount(amount) > 0)}>{t('Crea')}</Button>
+                </form>}
               </DialogContent>
             </Dialog>
           </div>

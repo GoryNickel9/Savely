@@ -17,16 +17,12 @@ import { Plus, Trash2, Clock, X, Library } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import { toast } from 'sonner';
 import { parseAmount } from '@/lib/utils';
-import {
-  PieChart, Pie, Cell, ResponsiveContainer, Tooltip,
-  AreaChart, Area, XAxis, YAxis, CartesianGrid, Legend,
-  LineChart, Line,
-} from 'recharts';
+import PortfolioOverview from '@/components/portfolio/PortfolioOverview';
 import { format, parseISO, startOfMonth, addMonths, addDays, isBefore, isAfter, eachDayOfInterval, startOfDay } from 'date-fns';
 import { it } from 'date-fns/locale';
 import { ClosePositionDialog } from '@/components/portfolio/ClosePositionDialog';
 
-const COLORS = ['#22c55e', '#8b5cf6', '#f59e0b', '#3b82f6', '#ec4899', '#14b8a6', '#6b7280'];
+
 
 export default function Portfolio() {
   const { openAssets, closedAssets, totalValue, totalGain, totalGainPercent, realizedGain, createAsset, updateAsset, deleteAsset } = usePortfolio();
@@ -182,13 +178,7 @@ export default function Portfolio() {
   ).map(([type, value]) => ({ name: ASSET_TYPE_LABELS[type as AssetType], value }));
   const chartData = tcgTotalValue > 0 ? [...chartDataRaw, { name: t('TCG'), value: tcgTotalValue }] : chartDataRaw;
 
-  // Calcola il totale per le percentuali (incluso cash)
-  const totalForPercentage = chartData.reduce((sum, item) => sum + item.value, 0);
 
-  const chartDataPercentage = chartData.map(item => ({
-    name: item.name,
-    value: totalForPercentage > 0 ? (item.value / totalForPercentage) * 100 : 0,
-  }));
 
   // Performance chart using real price history when available (open positions only, excluding cash and other)
   const performanceData = useMemo(() => {
@@ -301,17 +291,7 @@ export default function Portfolio() {
     return sum + (price * a.quantity);
   }, 0) + tcgTotalValue;
 
-  // Dati per il grafico a torta liquido/illiquido
-  const liquidityData = [
-    { name: t('Valore Liquido'), value: liquidValue },
-    { name: t('Valore Illiquido'), value: illiquidValue },
-  ];
 
-  const totalLiquidity = liquidValue + illiquidValue;
-  const liquidityPercentage = liquidityData.map(item => ({
-    name: item.name,
-    value: totalLiquidity > 0 ? (item.value / totalLiquidity) * 100 : 0,
-  }));
 
   return (
     <MainLayout>
@@ -425,98 +405,16 @@ export default function Portfolio() {
           </div>
         </div>
 
-        {/* Summary cards */}
-        <div className="grid md:grid-cols-6 gap-4">
-          <div className="glass rounded-xl p-6 text-center">
-            <p className="text-sm text-muted-foreground">{t('Valore Attuale')}</p>
-            <p className="text-2xl font-display font-bold">{CURRENCY_SYMBOLS.EUR}{(totalValue + tcgTotalValue).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-          </div>
-          <div className="glass rounded-xl p-6 text-center">
-            <p className="text-sm text-muted-foreground">{t('Valore Liquido')}</p>
-            <p className="text-2xl font-display font-bold">{CURRENCY_SYMBOLS.EUR}{liquidValue.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-            <p className="text-xs text-muted-foreground mt-1"></p>
-          </div>
-          <div className="glass rounded-xl p-6 text-center">
-            <p className="text-sm text-muted-foreground">{t('Valore Illiquido')}</p>
-            <p className="text-2xl font-display font-bold">{CURRENCY_SYMBOLS.EUR}{illiquidValue.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-            <p className="text-xs text-muted-foreground mt-1"></p>
-          </div>
-          <div className="glass rounded-xl p-6 text-center">
-            <p className="text-sm text-muted-foreground">{t('Investito')}</p>
-            <p className="text-2xl font-display font-bold">{CURRENCY_SYMBOLS.EUR}{totalInvested.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-          </div>
-          <div className="glass rounded-xl p-6 text-center">
-            <p className="text-sm text-muted-foreground">{t('Profitto/Perdita')}</p>
-            <p className={`text-2xl font-display font-bold ${totalGainExcludingCashAndOther >= 0 ? 'text-success' : 'text-destructive'}`}>
-              {totalGainExcludingCashAndOther >= 0 ? '+' : ''}{CURRENCY_SYMBOLS.EUR}{totalGainExcludingCashAndOther.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </p>
-          </div>
-          <div className="glass rounded-xl p-6 text-center">
-            <p className="text-sm text-muted-foreground">{t('Rendimento')}</p>
-            <p className={`text-2xl font-display font-bold ${totalGainPercentExcludingCashAndRealEstate >= 0 ? 'text-success' : 'text-destructive'}`}>
-              {totalGainPercentExcludingCashAndRealEstate >= 0 ? '+' : ''}{totalGainPercentExcludingCashAndRealEstate.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%
-            </p>
-          </div>
-        </div>
-
-        {/* Charts row */}
-        <div className="grid lg:grid-cols-5 gap-6">
-          {/* Liquidity pie chart */}
-          <div className="glass rounded-xl p-6 lg:col-span-1">
-            <h3 className="font-semibold mb-4">{t('Distribuzione Liquido/Illiquido')}</h3>
-            {totalLiquidity > 0 ? (
-              <ResponsiveContainer width="100%" height={250}>
-                <PieChart>
-                  <Pie data={liquidityPercentage} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80}>
-                    {liquidityPercentage.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
-                  </Pie>
-                  <Tooltip formatter={(v) => `${Number(v).toFixed(1)}%`} />
-                </PieChart>
-              </ResponsiveContainer>
-            ) : <p className="text-muted-foreground text-center py-8">{t('Aggiungi asset per vedere la distribuzione liquido/illiquido')}</p>}
-          </div>
-
-          {/* Pie chart */}
-          <div className="glass rounded-xl p-6 lg:col-span-1">
-            <h3 className="font-semibold mb-4">{t('Asset Allocation')}</h3>
-            {chartDataPercentage.length > 0 ? (
-              <ResponsiveContainer width="100%" height={250}>
-                <PieChart><Pie data={chartDataPercentage} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={80}>
-                  {chartDataPercentage.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
-                </Pie><Tooltip formatter={(v) => `${Number(v).toFixed(1)}%`} /></PieChart>
-              </ResponsiveContainer>
-            ) : <p className="text-muted-foreground text-center py-8">{t('Aggiungi asset per vedere l\'allocazione')}</p>}
-          </div>
-
-          {/* Performance chart */}
-          <div className="glass rounded-xl p-6 lg:col-span-3">
-            <h3 className="font-semibold mb-2">{t('Andamento Investimenti')}</h3>
-            {priceHistory.length === 0 && openAssets.length > 0 && (
-              <p className="text-xs text-muted-foreground mb-2">
-              </p>
-            )}
-            {performanceData.length > 0 ? (
-              <ResponsiveContainer width="100%" height={250}>
-                <AreaChart data={performanceData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                  <XAxis dataKey="dateLabel" tick={{ fill: 'hsl(var(--foreground))', fontSize: 11 }} interval="preserveStartEnd" />
-                  <YAxis tick={{ fill: 'hsl(var(--foreground))' }} />
-                  <Tooltip
-                    contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }}
-                    labelStyle={{ color: 'hsl(var(--foreground))' }}
-                    formatter={(value, name) => [
-                      `${CURRENCY_SYMBOLS.EUR}${Number(value).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-                      name === 'invested' ? t('Investito') : name === 'current' ? t('Valore') : t('Profitto'),
-                    ]}
-                  />
-                  <Legend formatter={(value) => value === 'invested' ? t('Investito') : value === 'current' ? t('Valore Attuale') : t('Profitto')} />
-                  <Area type="monotone" dataKey="invested" name="invested" stroke="hsl(var(--muted-foreground))" fill="hsl(var(--muted) / 0.5)" />
-                  <Area type="monotone" dataKey="current" name="current" stroke="hsl(var(--primary))" fill="hsl(var(--primary) / 0.3)" />
-                </AreaChart>
-              </ResponsiveContainer>
-            ) : <p className="text-muted-foreground text-center py-8">{t('Aggiungi asset per vedere l\'andamento')}</p>}
-          </div>
-        </div>
+        <PortfolioOverview
+          total={totalValue + tcgTotalValue}
+          invested={totalInvested}
+          gain={totalGainExcludingCashAndOther}
+          returnPercent={totalGainPercentExcludingCashAndRealEstate}
+          liquid={liquidValue}
+          illiquid={illiquidValue}
+          allocation={chartData}
+          performance={performanceData}
+        />
 
         {/* Open positions - grouped by symbol */}
         <div className="glass rounded-xl divide-y divide-border">
@@ -551,7 +449,7 @@ export default function Portfolio() {
               const first = group[0];
               
               return (
-                <div key={key} className="flex items-center justify-between p-4">
+                <div key={key} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <p className="font-medium">{first.name} {first.symbol && <span className="text-muted-foreground">({first.symbol})</span>}</p>
                     <p className="text-sm text-muted-foreground">
@@ -577,7 +475,7 @@ export default function Portfolio() {
                       )}
                     </p>
                   </div>
-                  <div className="flex items-center gap-4 text-right">
+                  <div className="flex flex-wrap items-center justify-end gap-2 text-right sm:gap-4 [&>div]:mr-auto [&>div]:text-left sm:[&>div]:text-right">
                     <div>
                       <p className="font-semibold">{CURRENCY_SYMBOLS.EUR}{totalValueGroup.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                       {first.type !== 'cash' && first.type !== 'other' && (
@@ -638,7 +536,7 @@ export default function Portfolio() {
               const gameGainPct = gameCost > 0 ? (gameGain / gameCost) * 100 : 0;
               const totalCards = gameCards.reduce((s, c) => s + c.quantity, 0);
               return (
-                <div key={game} className="flex items-center justify-between p-4">
+                <div key={game} className="flex flex-wrap items-center justify-between gap-3 p-4">
                   <div>
                     <p className="font-medium flex items-center gap-1">
                       <Library className="w-4 h-4 text-muted-foreground" />

@@ -2,7 +2,12 @@ import { ReactNode, useEffect, useState } from 'react';
 import Sidebar from './Sidebar';
 import BottomNav from './BottomNav';
 import { useProfile } from '@/hooks/useProfile';
-import { cn } from '@/lib/utils';
+import { useLocation } from 'react-router';
+import { useAuth } from '@/hooks/useAuth';
+import { usePermissions } from '@/hooks/usePermissions';
+import { AccountLink, Brand } from './NavigationLinks';
+import { MenuPreferences, type MenuState } from './MenuPreferences';
+import { defaults, fixed, navigation, readMenu } from './navigation';
 import i18n from '@/i18n';
 
 const SIDEBAR_COLLAPSED_KEY = 'savely-sidebar-collapsed';
@@ -20,9 +25,38 @@ interface MainLayoutProps {
 }
 
 export default function MainLayout({ children }: MainLayoutProps) {
+  const { user } = useAuth();
+  const key = 'savely-menu-v1:' + user?.id;
+  return <AccountLayout key={key} storageKey={key}>{children}</AccountLayout>;
+}
+
+function AccountLayout({ children, storageKey }: MainLayoutProps & { storageKey: string }) {
   const { profile } = useProfile();
-  // Stato del drawer mobile condiviso tra Sidebar e BottomNav ("Altro")
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const { permissions } = usePermissions();
+  const { pathname, search, hash } = useLocation();
+  const editing = pathname === '/settings' && new URLSearchParams(search).has('menu');
+  const [menu, setMenu] = useState(() => readMenu(storageKey));
+  const [storageError, setStorageError] = useState(false);
+  const { items, links } = navigation(menu, permissions);
+
+  function updateMenu(next: MenuState) {
+    setMenu(next);
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(next));
+      setStorageError(false);
+    } catch {
+      setStorageError(true);
+    }
+  }
+
+  useEffect(() => {
+    const anchor = hash === '#menu' && document.getElementById('menu');
+    if (anchor) {
+      anchor.scrollIntoView({ block: 'center' });
+      anchor.focus({ preventScroll: true });
+    } else window.scrollTo(0, 0);
+  }, [pathname, editing, hash]);
+
   // Sidebar ridotta a icone (solo desktop): preferenza persistente sul dispositivo
   const [sidebarCollapsed, setSidebarCollapsed] = useState(readSidebarCollapsed);
 
@@ -47,20 +81,16 @@ export default function MainLayout({ children }: MainLayoutProps) {
   }, [profile?.language]);
 
   return (
-    <div className="min-h-screen bg-background">
-      <Sidebar
-        mobileOpen={mobileNavOpen}
-        onMobileOpenChange={setMobileNavOpen}
-        collapsed={sidebarCollapsed}
-        onToggleCollapse={toggleSidebarCollapsed}
-      />
-      <main className={cn('transition-[padding] duration-200', sidebarCollapsed ? 'lg:pl-[72px]' : 'lg:pl-72')}>
-        {/* pb-28: spazio per la BottomNav su mobile (64px + respiro) */}
-        <div className="p-6 lg:p-8 pt-16 lg:pt-8 pb-28 lg:pb-8">
-          {children}
-        </div>
+    <div className={sidebarCollapsed ? 'sv-shell sv-side sv-rail' : 'sv-shell sv-side'}>
+      <Sidebar links={links} collapsed={sidebarCollapsed} onToggleCollapse={toggleSidebarCollapsed} />
+      <header className="sv-bar"><Brand /><AccountLink /></header>
+      <main className="sv-content" data-page={pathname}>
+        {editing ? (
+          <MenuPreferences fixed={fixed} items={items} menu={menu} onChange={updateMenu}
+            reset={() => updateMenu(defaults)} storageError={storageError} />
+        ) : children}
       </main>
-      <BottomNav onOpenDrawer={() => setMobileNavOpen(true)} />
+      <BottomNav links={links} />
     </div>
   );
 }

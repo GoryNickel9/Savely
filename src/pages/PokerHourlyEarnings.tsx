@@ -1,5 +1,6 @@
  
 import MainLayout from '@/components/layout/MainLayout';
+import BackPageHeading from '@/components/layout/BackPageHeading';
 import { useAuth } from '@/hooks/useAuth';
 import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -8,7 +9,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Trash2, Plus, Edit, Save, X, ArrowLeft } from 'lucide-react';
+import { Trash2, Plus, Edit, Save, X } from 'lucide-react';
 import { calculateMedian } from '@/lib/statistics';
 import { useSupabaseData } from '@/hooks/useSupabaseData';
 import { useYearlyData } from '@/hooks/useYearlyData';
@@ -272,18 +273,12 @@ export default function PokerHourlyEarnings() {
   return (
     <MainLayout>
       <div className="space-y-6 max-w-7xl mx-auto">
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => window.history.back()}
-            className="p-2 rounded-lg bg-slate-800/50 hover:bg-slate-700/50 transition-colors border border-slate-700"
-          >
-            <ArrowLeft className="w-5 h-5 text-slate-300" />
-          </button>
-          <div>
-            <h1 className="text-3xl font-display font-bold">{t('Guadagno Orario')}</h1>
-            <p className="text-muted-foreground">{t('Traccia il tuo guadagno orario nel poker')}</p>
-          </div>
-        </div>
+        <BackPageHeading
+          to="/poker"
+          backLabel={t('Torna a Poker')}
+          title={t('Guadagno Orario')}
+          subtitle={t('Traccia il tuo guadagno orario nel poker')}
+        />
 
         {/* Aggiungi Guadagno Orario */}
         <Card>

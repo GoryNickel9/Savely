@@ -38,11 +38,11 @@ import { EMOJI_OPTIONS, COLOR_OPTIONS } from '@/lib/constants';
  * modifica ed eliminazione (soft) delle categorie.
  * Estratta da Settings.tsx (TD-006).
  */
-export default function CategoriesSection() {
+export default function CategoriesSection({ initiallyOpen = false }: { initiallyOpen?: boolean }) {
   const { categories, createCategory, updateCategory, deleteCategory } = useCategories();
   const { t } = useTranslation();
 
-  const [categoriesDialogOpen, setCategoriesDialogOpen] = useState(false);
+  const [categoriesDialogOpen, setCategoriesDialogOpen] = useState(initiallyOpen);
   const [categoryEditOpen, setCategoryEditOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<string | null>(null);
   const [editCatName, setEditCatName] = useState('');

@@ -3,9 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { CURRENCY_SYMBOLS } from '@/lib/constants';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Button } from '@/components/ui/button';
-import { Link } from 'react-router';
-import { ArrowLeft } from 'lucide-react';
+import BackPageHeading from '@/components/layout/BackPageHeading';
 import {
   PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, Legend, LineChart, Line,
 } from 'recharts';
@@ -197,17 +195,12 @@ export default function CategoryAnalysisChart({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <Link to="/charts">
-          <Button variant="outline" size="icon">
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-        </Link>
-        <div>
-          <h1 className="text-3xl font-display font-bold">{t(title)}</h1>
-          <p className="text-muted-foreground">{t(subtitle)}</p>
-        </div>
-      </div>
+      <BackPageHeading
+        to="/charts"
+        backLabel={t('Torna ai grafici')}
+        title={t(title)}
+        subtitle={t(subtitle)}
+      />
 
       {/* Filters */}
       <div className="glass rounded-xl p-4">

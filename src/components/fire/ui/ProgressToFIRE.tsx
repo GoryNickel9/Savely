@@ -20,9 +20,8 @@ export default function ProgressToFIRE({
 }: ProgressToFIREProps) {
   const { t } = useTranslation()
 
-  // Safeguard against invalid values
-  const safeFireNumber = fireNumber > 0 ? fireNumber : 1
-  const rawProgress = (currentSavings / safeFireNumber) * 100
+  // A zero target requires no capital. Dividing by a made-up €1 would inflate the percentage.
+  const rawProgress = fireNumber > 0 ? Math.max(0, currentSavings / fireNumber * 100) : 100
   const progress = Math.min(100, rawProgress)
   const displayProgress = rawProgress > 999 ? '>999' : rawProgress.toFixed(1)
 
@@ -51,9 +50,9 @@ export default function ProgressToFIRE({
   }
 
   return (
-    <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4">
+    <div className="rounded-xl border bg-card p-4">
       {/* Header */}
-      <div className="flex items-center justify-between mb-3">
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300">{t(label)}</h3>
           <p className={`text-sm font-medium ${statusColor}`}>{statusMessage}</p>
@@ -95,7 +94,7 @@ export default function ProgressToFIRE({
                 className="absolute top-0 bottom-0 w-0.5 bg-gray-300 dark:bg-gray-600"
                 style={{ left: `${milestone}%` }}
               >
-                <span className="absolute -top-5 left-1/2 -translate-x-1/2 text-xs text-gray-400 dark:text-gray-500">
+                <span className="absolute -top-5 left-1/2 -translate-x-1/2 text-xs text-muted-foreground">
                   {milestone}%
                 </span>
               </div>
@@ -105,7 +104,7 @@ export default function ProgressToFIRE({
       </div>
 
       {/* Stats */}
-      <div className="flex justify-between mt-3 text-sm">
+      <div className="mt-3 flex flex-wrap justify-between gap-3 text-sm">
         <div>
           <p className="text-gray-500 dark:text-gray-400">{t('Attualmente hai')}</p>
           <p className="font-semibold text-gray-900 dark:text-gray-100">{formatCurrency(currentSavings)}</p>

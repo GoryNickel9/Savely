@@ -37,7 +37,7 @@ export default function ResultCard({
 
   return (
     <div className={`
-      p-4 rounded-xl
+      min-w-0 p-4 rounded-xl [overflow-wrap:anywhere]
       ${highlight 
         ? 'bg-fire-50 dark:bg-fire-900/20 border-2 border-fire-200 dark:border-fire-800' 
         : 'bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700'
@@ -46,7 +46,7 @@ export default function ResultCard({
       <div className="flex items-start justify-between">
         <div>
           <p className="text-sm text-gray-600 dark:text-gray-400 mb-1">{t(label)}</p>
-          <p className={`text-2xl font-bold ${
+          <p className={`text-xl font-bold ${
             highlight 
               ? 'text-fire-600 dark:text-fire-400' 
               : 'text-gray-900 dark:text-gray-100'
