@@ -35,23 +35,29 @@ it('distingue il calo delle uscite da quello delle entrate e mostra la quota di 
   mocks.transactions.mockReturnValue({ transactions: [
     { type: 'income', amount: 575.58, date: '2026-12-01', currency: 'EUR' },
     { type: 'expense', amount: 889.98, date: '2026-12-27', currency: 'EUR' },
-    { type: 'income', amount: 4700, date: '2026-11-04', currency: 'EUR' },
+    { type: 'income', amount: 4700, date: '2026-11-01', currency: 'EUR' },
     { type: 'expense', amount: 1645, date: '2026-11-30', currency: 'EUR' },
   ] });
   mocks.balance.mockReturnValue({ data: { balance: 1000, previousBalance: 1000 } });
   render(<Dashboard />);
-  expect(screen.getByText('4–30 nov 2026')).toBeTruthy();
+  expect(screen.getAllByText('Rispetto allo scorso mese')).toHaveLength(3);
+  expect(screen.getAllByText('1–30 nov 2026')).toHaveLength(3);
+  expect(screen.getByText('1–27 dic 2026')).toBeTruthy();
   expect(screen.getByText('-87,8%').className).toBe('negative');
   expect(screen.getByText('-45,9%').className).toBe('positive');
+  expect(screen.getByText('-110,3%').closest('.m3')).toBeTruthy();
+  expect(screen.getByText('-54,6%').closest('.sv-savings-rate')).toBeTruthy();
   expect(screen.getByText('-54,6%').className).toBe('negative');
   expect(screen.getByText('0%').className).toBe('');
 });
 
-it('mostra una sola data per un confronto giornaliero a cavallo di Capodanno', () => {
+it('a Capodanno confronta con tutto dicembre e non mostra un tasso con entrate nulle', () => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date(2027, 0, 1, 12));
   const {container} = render(<Dashboard />);
-  expect(container.querySelector('.sv-comparison')?.textContent).toContain('31 dic 2026');
+  expect(screen.getAllByText('1–31 dic 2026')).toHaveLength(3);
+  expect(container.querySelector('.sv-savings-rate small')?.textContent).toContain('1 gen 2027');
+  expect(container.querySelector('.sv-savings-rate b')?.textContent).toBe('N/D');
   expect(container.querySelector('.m0 small')?.textContent).toContain('31 dic 2026');
   expect(container.querySelector('.m1 small b')).toBeNull();
 });

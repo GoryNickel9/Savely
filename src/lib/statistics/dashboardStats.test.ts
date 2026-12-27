@@ -86,6 +86,17 @@ describe('resolvePeriod', () => {
 });
 
 describe('previousRange', () => {
+  it('confronta marzo con il solo febbraio anche negli anni bisestili', () => {
+    for (const [year, lastDay] of [[2024, 29], [2026, 28]]) {
+      for (const preset of ['mese-corrente', 'mese-precedente'] as const) {
+        const range = { from: new Date(year, 2, 1), to: new Date(year, 2, 31) };
+        expect(previousRange(range, preset)).toEqual({
+          from: new Date(year, 1, 1), to: new Date(year, 1, lastDay),
+        });
+      }
+    }
+  });
+
   it('ha la stessa durata e termina il giorno prima', () => {
     const prev = previousRange({ from: new Date(2026, 7, 1), to: new Date(2026, 7, 27) });
     // 27 giorni inclusi anche nel periodo precedente

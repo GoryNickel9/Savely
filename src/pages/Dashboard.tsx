@@ -41,8 +41,12 @@ export default function Dashboard() {
   const [creating, setCreating] = useState(false);
   const [selection, setSelection] = useState<PeriodSelection>({ preset: 'mese-corrente' });
   const range = useMemo(() => resolvePeriod(selection), [selection]);
-  const previous = previousRange(range);
+  const previous = useMemo(() => previousRange(range, selection.preset), [range, selection.preset]);
   const comparison = comparisonDates(previous.from, previous.to, i18n.language);
+  const selectedDates = comparisonDates(range.from, range.to, i18n.language).period;
+  const comparisonLabel = selection.preset === 'mese-corrente'
+    ? t('Rispetto allo scorso mese')
+    : t('Rispetto al periodo precedente');
   const balanceQuery = useTransactionBalance(range.to, previous.to);
   const balance = balanceQuery.isError ? undefined : balanceQuery.data;
 
@@ -58,14 +62,14 @@ export default function Dashboard() {
     }
   }, [personal.transactions]);
   const stats = useMemo(() => transactions && !personal.isError && !personal.isLoading
-    ? computePeriodStats(transactions, range) : null, [transactions, range, personal.isError, personal.isLoading]);
+    ? computePeriodStats(transactions, range, previous) : null, [transactions, range, previous, personal.isError, personal.isLoading]);
   const unavailable = personal.isLoading ? t('Caricamento...') : t('Impossibile caricare le transazioni');
   const metrics = [
     { kind: 'balance', label: t('Saldo totale'), amount: balance?.balance, icon: Wallet,
       delta: balance ? percentChange(balance.balance, balance.previousBalance) : null },
     { kind: 'income', label: t('Entrate'), amount: stats?.income, delta: stats?.deltaPercent.income, icon: ArrowDownLeft },
     { kind: 'expenses', label: t('Uscite'), amount: stats?.expenses, delta: stats?.deltaPercent.expenses, icon: ArrowUpRight },
-    { kind: 'savings', label: t('Risparmio'), amount: stats?.savings, delta: stats?.savingsRate, icon: PiggyBank },
+    { kind: 'savings', label: t('Risparmio'), amount: stats?.savings, delta: stats?.deltaPercent.savings, icon: PiggyBank },
   ];
 
   return (
@@ -88,23 +92,27 @@ export default function Dashboard() {
             <div key={kind} className={'sv-stat m' + i}>
               <span><Icon size={17}/>{label}</span>
               <strong>{amount == null ? '—' : formatEUR(amount)}</strong>
-              <small aria-describedby={kind === 'income' || kind === 'expenses' ? 'comparison-period' : undefined}>
+              <small>
                 {kind === 'balance' && !balance
                   ? t(balanceQuery.isError ? 'Impossibile caricare il saldo' : 'Caricamento...')
                   : delta == null ? <abbr title={t('Nessun confronto disponibile')}>{t('N/D')}</abbr>
                   : <b className={percentageTone(delta, kind === 'expenses')}>
-                      {kind !== 'savings' && delta > 0 ? '+' : ''}{formatPercent(delta)}
+                      {delta > 0 ? '+' : ''}{formatPercent(delta)}
                     </b>}
-                {kind === 'savings' && delta != null && ' ' + t('delle entrate')}
-                {kind === 'balance' && delta != null && ' ' + t('vs {{date}}', {date: comparison.end})}
+                {kind === 'balance'
+                  ? delta != null && <span>{t('Rispetto al saldo del {{date}}', {date: comparison.end})}</span>
+                  : <span>{comparisonLabel}</span>}
+                {kind !== 'balance' && <span>{comparison.period}</span>}
               </small>
             </div>
           ))}
-          <p className="sv-comparison" id="comparison-period">
-            <CalendarRange size={14} aria-hidden />
-            {t('Confronto entrate e uscite')}
-            <b>{comparison.period}</b>
-          </p>
+          {stats && <div className="sv-savings-rate">
+            <span>{t('Risparmio sulle entrate')}</span>
+            <b className={stats.income > 0 ? percentageTone(stats.savingsRate, false) : undefined}>
+              {stats.income > 0 ? formatPercent(stats.savingsRate) : t('N/D')}
+            </b>
+            <small><CalendarRange size={13} aria-hidden />{selectedDates}</small>
+          </div>}
         </section>
         {stats && transactions ? <>
           <BudgetsWidget budgets={budgets} transactions={personal.transactions} />

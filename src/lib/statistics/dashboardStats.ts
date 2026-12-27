@@ -82,8 +82,12 @@ function firstDayOfYear(d: Date): Date {
   return new Date(d.getFullYear(), 0, 1);
 }
 
-/** Intervallo immediatamente precedente, di pari durata (estremi inclusi). */
-export function previousRange(range: DateRange): DateRange {
+/** I filtri mensili usano l'intero mese solare precedente. Gli altri mantengono la stessa durata. */
+export function previousRange(range: DateRange, preset?: PeriodPreset): DateRange {
+  if (preset === 'mese-corrente' || preset === 'mese-precedente') {
+    const to = subDays(startOfMonth(range.from), 1);
+    return { from: startOfMonth(to), to };
+  }
   const days = differenceInCalendarDays(startOfDay(range.to), startOfDay(range.from));
   return { from: subDays(startOfDay(range.from), days + 1), to: subDays(startOfDay(range.from), 1) };
 }
@@ -149,15 +153,14 @@ export interface PeriodStats {
   };
 }
 
-/** Statistiche aggregate del periodo + confronto col periodo precedente di pari durata. */
-export function computePeriodStats(transactions: Transaction[], range: DateRange): PeriodStats {
+/** Il confronto usa le stesse date della Dashboard e del saldo cumulato. */
+export function computePeriodStats(transactions: Transaction[], range: DateRange, prev = previousRange(range)): PeriodStats {
   const income = sumByType(transactions, 'income', range);
   const expenses = sumByType(transactions, 'expense', range);
   const savings = income - expenses;
   const savingsRate = income > 0 ? (savings / income) * 100 : 0;
   const balance = balanceUntil(transactions, range.to);
 
-  const prev = previousRange(range);
   const prevIncome = sumByType(transactions, 'income', prev);
   const prevExpenses = sumByType(transactions, 'expense', prev);
   const prevSavings = prevIncome - prevExpenses;

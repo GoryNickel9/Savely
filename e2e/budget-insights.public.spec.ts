@@ -202,7 +202,15 @@ test('Laguna shows daily EUR values and updates the landscape on focus', async (
   await page.goto('/');
   await expect(page.locator('.sv-stat.m1 strong')).toHaveText(/^€2\.?760,00$/);
   await expect(page.locator('.sv-stat.m0 small')).toContainText('31 ott 2026');
-  await expect(page.locator('.sv-comparison')).toContainText('8–31 ott 2026');
+  const comparisons = page.locator('.sv-stat:not(.m0) small');
+  await expect(comparisons).toHaveCount(3);
+  for (const label of await comparisons.all()) {
+    await expect(label).toContainText('Rispetto allo scorso mese');
+    await expect(label).toContainText('1–31 ott 2026');
+  }
+  await expect(page.locator('.m3 small b')).toHaveText('+11,9%');
+  await expect(page.locator('.sv-savings-rate b')).toHaveText('54,7%');
+  await expect(page.locator('.sv-savings-rate small')).toHaveText('1–24 nov 2026');
   const green = 'rgb(101, 239, 172)';
   const red = 'rgb(255, 133, 140)';
   await expect(page.locator('.sv-stat.m1 small b')).toHaveCSS('color', green);
@@ -226,7 +234,9 @@ test('Laguna shows daily EUR values and updates the landscape on focus', async (
   await page.locator('#period-from').fill('2026-11-20');
   await page.keyboard.press('Escape');
   await expect(page.locator('.sv-stat.m1 strong')).toHaveText('€460,00');
-  await expect(page.locator('.sv-comparison')).toContainText('15–19 nov 2026');
+  await expect(page.getByText('15–19 nov 2026', {exact:true})).toHaveCount(3);
+  await expect(page.getByText('Rispetto allo scorso mese')).toHaveCount(0);
+  await expect(page.locator('.sv-savings-rate small')).toHaveText('20–24 nov 2026');
   await expect(page.locator('.sv-stat.m0 small')).toContainText('19 nov 2026');
   await expect(page.locator('.sv-stat.m1 small b')).toHaveCSS('color', red);
   await expect(page.locator('.sv-stat.m2 small b')).toHaveCSS('color', green);
