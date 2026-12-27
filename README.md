@@ -54,7 +54,7 @@ L'app è una **single-page application** con autenticazione Supabase, stato serv
 | **Date** | date-fns 4.4 |
 | **i18n** | react-i18next 17 + i18next 26 (it / en) |
 | **Toast** | sonner 2.0 (sistema unificato) |
-| **Parsing / export** | papaparse 5.5 (CSV) |
+| **Lettura e scrittura CSV** | [Modulo CSV di Savely](src/lib/csv.ts) |
 | **Testing** | Vitest 4.1 + Testing Library (jsdom), Playwright 1.61 (E2E) |
 | **Lint** | ESLint 9 + typescript-eslint 8 |
 
@@ -419,7 +419,7 @@ La logica lato client vive in `src/lib/permissions.ts` e `src/hooks/usePermissio
 ## Import / Export dati
 
 ### Formati supportati
-- **CSV** (papaparse)
+- **CSV** con separatore virgola o punto e virgola in lettura e virgola in esportazione.
 - **XLSX**
 
 ### Importazione
