@@ -111,8 +111,11 @@ test('Laguna uses the SQL balance, the shared transaction editor and the per-use
   await expect(page.locator('.sv-sidebar a[href="/admin"]')).toHaveCount(0);
   await expect(page.locator('.sv-sidebar a[href="/poker"]')).toHaveCount(0);
   await expect(page.locator('.sv-sidebar a[href="/couple-budget"]')).toBeVisible();
+  const brand = page.getByRole('link', {name:'Savely', exact:true});
+  const wallet = () => brand.evaluate(el => getComputedStyle(el, '::before').backgroundImage);
   for (const width of [1366,1024,390,320]) {
     await page.setViewportSize({width,height:900});
+    await expect.poll(wallet).toContain('/icon-192.png');
     await expect(page.locator('.sv-limit .sv-tile').first()).toBeVisible();
     await expect(page.locator('.sv-movement .sv-tile').first()).toBeVisible();
     await expect(page.locator('.sv-mobile')).toBeVisible({visible:width<=1020});
@@ -141,7 +144,10 @@ test('Laguna uses the SQL balance, the shared transaction editor and the per-use
   await page.setViewportSize({width:1366,height:900});
   await page.getByRole('button',{name:'Barra laterale'}).click();
   await page.locator('.sv-sidebar nav a[href="/transactions"]').click();
+  await expect(page.getByRole('heading', {name:'Transazioni', exact:true})).toBeVisible();
   await expect(page.locator('.sv-shell')).toHaveClass(/sv-rail/);
+  await expect.poll(wallet).toContain('/icon-192.png');
+  await brand.screenshot({path:info.outputPath('logo-compatto.png')});
   await page.getByRole('button',{name:'Modifica Transazione'}).first().click();
   await expect(page.getByRole('dialog',{name:'Modifica Transazione'})).toBeVisible();
   await expect(editor.getByLabel('Importo')).toHaveValue(/^(250|100|20)(\.00)?$/);

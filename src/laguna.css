@@ -74,7 +74,15 @@ button:disabled { cursor:default; opacity:.4 }
 }
 .sv-identity { justify-content:space-between; padding:0 9px; margin-bottom:32px }
 .sv-brand { gap:8px; font-size:26px; font-weight:720; letter-spacing:-1.3px; line-height:1.35; color:var(--sv-ink) }
-.sv-brand svg { color:var(--sv-accent) }
+.sv-brand::before {
+  content:"";
+  flex:none;
+  width:34px;
+  aspect-ratio:1;
+  border-radius:9px;
+  /* Show the original wallet above the icon's embedded wordmark. */
+  background:url("/icon-192.png") 50% 30% / 200% no-repeat;
+}
 .sv-identity button,.sv-movement>svg { color:var(--sv-sub) }
 .sv-sidebar nav,.sv-sidebar footer { display:grid; gap:4px }
 .sv-link {
@@ -242,7 +250,7 @@ button:disabled { cursor:default; opacity:.4 }
   .sv-heading .sv-new span { display:none }
   .sv-bar { padding:7px 15px }
   .sv-brand { font-size:22px }
-  .sv-brand svg { width:29px }
+  .sv-brand::before { width:29px }
   .sv-account b { width:32px; height:32px }
    .sv-summary { min-height:246px }
    .sv-land { width:130%; left:-30%; transform:translateX(10%); mask-image:linear-gradient(to right,transparent 23%,black 66%) }
