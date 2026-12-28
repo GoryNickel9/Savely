@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowDownLeft, ArrowUpRight, CalendarRange, PiggyBank, Plus, Wallet } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, PiggyBank, Plus, Wallet } from 'lucide-react';
 import { format, isSameDay, isSameMonth, isSameYear } from 'date-fns';
 import { enGB, it } from 'date-fns/locale';
 import MainLayout from '@/components/layout/MainLayout';
@@ -43,7 +43,6 @@ export default function Dashboard() {
   const range = useMemo(() => resolvePeriod(selection), [selection]);
   const previous = useMemo(() => previousRange(range, selection.preset), [range, selection.preset]);
   const comparison = comparisonDates(previous.from, previous.to, i18n.language);
-  const selectedDates = comparisonDates(range.from, range.to, i18n.language).period;
   const comparisonLabel = selection.preset === 'mese-corrente'
     ? t('Rispetto allo scorso mese')
     : t('Rispetto al periodo precedente');
@@ -69,7 +68,7 @@ export default function Dashboard() {
       delta: balance ? percentChange(balance.balance, balance.previousBalance) : null },
     { kind: 'income', label: t('Entrate'), amount: stats?.income, delta: stats?.deltaPercent.income, icon: ArrowDownLeft },
     { kind: 'expenses', label: t('Uscite'), amount: stats?.expenses, delta: stats?.deltaPercent.expenses, icon: ArrowUpRight },
-    { kind: 'savings', label: t('Risparmio'), amount: stats?.savings, delta: stats?.deltaPercent.savings, icon: PiggyBank },
+    { kind: 'savings', label: t('Risparmio'), amount: stats?.savings, delta: null, icon: PiggyBank },
   ];
 
   return (
@@ -92,7 +91,7 @@ export default function Dashboard() {
             <div key={kind} className={'sv-stat m' + i}>
               <span><Icon size={17}/>{label}</span>
               <strong>{amount == null ? '—' : formatEUR(amount)}</strong>
-              <small>
+              {kind !== 'savings' && <small>
                 {kind === 'balance' && !balance
                   ? t(balanceQuery.isError ? 'Impossibile caricare il saldo' : 'Caricamento...')
                   : delta == null ? <abbr title={t('Nessun confronto disponibile')}>{t('N/D')}</abbr>
@@ -102,17 +101,10 @@ export default function Dashboard() {
                 {kind === 'balance'
                   ? delta != null && <span>{t('Rispetto al saldo del {{date}}', {date: comparison.end})}</span>
                   : <span>{comparisonLabel}</span>}
-                {kind !== 'balance' && <span>{comparison.period}</span>}
-              </small>
+                {kind !== 'balance' && selection.preset !== 'mese-corrente' && <span>{comparison.period}</span>}
+              </small>}
             </div>
           ))}
-          {stats && <div className="sv-savings-rate">
-            <span>{t('Risparmio sulle entrate')}</span>
-            <b className={stats.income > 0 ? percentageTone(stats.savingsRate, false) : undefined}>
-              {stats.income > 0 ? formatPercent(stats.savingsRate) : t('N/D')}
-            </b>
-            <small><CalendarRange size={13} aria-hidden />{selectedDates}</small>
-          </div>}
         </section>
         {stats && transactions ? <>
           <BudgetsWidget budgets={budgets} transactions={personal.transactions} />

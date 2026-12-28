@@ -138,25 +138,13 @@ button:disabled { cursor:default; opacity:.4 }
 .sv-stat small { display:grid; gap:2px; font-size:12px; line-height:1.35; overflow-wrap:anywhere }
 .m0 { grid-column:1/-1 }
 .m0 strong { font-size:clamp(34px,3.55vw,59px); letter-spacing:-.045em }
- .sv-summary { border-radius:var(--sv-radius); padding:var(--sv-pad); background:#0b2836; color:white; grid-template-rows:1fr auto auto }
+ .sv-summary { border-radius:var(--sv-radius); padding:var(--sv-pad); background:#0b2836; color:white; grid-template-rows:1fr auto }
+ .sv-summary .sv-stat:not(.m0) { justify-content:flex-start }
  .sv-stat>span,.sv-stat small { color:#e0f6f1 }
 .sv-stat small span { display:block; color:#b6cfd5; text-wrap:balance }
-.sv-stat small b,.sv-savings-rate b { font-size:14px; font-weight:650; font-variant-numeric:tabular-nums }
+.sv-stat small b { font-size:14px; font-weight:650; font-variant-numeric:tabular-nums }
 .sv-summary .positive { color:#65efac }
 .sv-summary .negative { color:#ff858c }
-.sv-savings-rate {
-  grid-column:1/-1;
-  display:grid;
-  grid-template-columns:1fr auto;
-  align-items:baseline;
-  gap:2px 8px;
-  margin-top:14px;
-  padding-top:10px;
-  border-top:1px solid #ffffff40;
-  font-size:13px;
-  font-weight:500;
-}
-.sv-savings-rate small { grid-column:1/-1; display:flex; align-items:center; justify-self:end; gap:5px; font-size:12px; color:#b6cfd5 }
 .dark .sv-summary { border:1px solid #264958 }
  .m0 { align-self:start; margin-bottom:16px }
  .m0>span { font-size:16px }
@@ -284,10 +272,8 @@ button:disabled { cursor:default; opacity:.4 }
   .sv-stat:not(.m0) span svg { width:14px }
   .sv-summary .sv-stat:not(.m0) strong { font-size:clamp(14px,4vw,19px) }
   .sv-summary .sv-stat small { font-size:11px; line-height:1.35 }
-  .sv-stat small b,.sv-savings-rate b { font-size:13px }
+  .sv-stat small b { font-size:13px }
   .sv-stat:not(.m0) small { padding-right:4px }
-  .sv-savings-rate { font-size:12px; margin-top:12px }
-  .sv-savings-rate small { font-size:11px }
   .sv-stat.m0 strong { font-size:31px }
   .sv-menu nav { gap:0 }
   .sv-menu .sv-link { font-size:13px }

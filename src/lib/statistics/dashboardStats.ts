@@ -107,9 +107,10 @@ export function filterByRange(transactions: Transaction[], range: DateRange): Tr
   return transactions.filter((t) => isInRange(t, range));
 }
 
-function signedAmount(t: Pick<Transaction, 'type' | 'amount'>): number {
-  const amount = Number(t.amount) || 0;
-  return t.type === 'income' ? amount : -amount;
+// Dashboard rows have already been converted to EUR and rounded per transaction.
+// Accumulate cents so a zero or a rounding boundary stays identical to Android.
+function cents(amount: number): number {
+  return Math.round((Number(amount) || 0) * 100);
 }
 
 /** Somma degli importi di un tipo (income/expense) nel range. */
@@ -120,7 +121,7 @@ export function sumByType(
 ): number {
   return filterByRange(transactions, range)
     .filter((t) => t.type === type)
-    .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+    .reduce((sum, t) => sum + cents(t.amount), 0) / 100;
 }
 
 /** Saldo cumulato: somma firmata di tutte le transazioni fino a `end` incluse. */
@@ -128,13 +129,14 @@ export function balanceUntil(transactions: Transaction[], end: Date): number {
   const limit = startOfDay(end);
   return transactions
     .filter((t) => startOfDay(txDate(t.date)) <= limit)
-    .reduce((sum, t) => sum + signedAmount(t), 0);
+    .reduce((sum, t) => sum + (t.type === 'income' ? 1 : -1) * cents(t.amount), 0) / 100;
 }
 
 /** Variazione percentuale; null se il precedente è zero (confronto non significativo). */
 export function percentChange(current: number, previous: number): number | null {
-  if (previous === 0) return null;
-  return ((current - previous) / Math.abs(previous)) * 100;
+  const baseline = cents(previous);
+  if (baseline === 0) return null;
+  return ((cents(current) - baseline) * 100) / Math.abs(baseline);
 }
 
 export interface PeriodStats {
@@ -157,13 +159,13 @@ export interface PeriodStats {
 export function computePeriodStats(transactions: Transaction[], range: DateRange, prev = previousRange(range)): PeriodStats {
   const income = sumByType(transactions, 'income', range);
   const expenses = sumByType(transactions, 'expense', range);
-  const savings = income - expenses;
+  const savings = (cents(income) - cents(expenses)) / 100;
   const savingsRate = income > 0 ? (savings / income) * 100 : 0;
   const balance = balanceUntil(transactions, range.to);
 
   const prevIncome = sumByType(transactions, 'income', prev);
   const prevExpenses = sumByType(transactions, 'expense', prev);
-  const prevSavings = prevIncome - prevExpenses;
+  const prevSavings = (cents(prevIncome) - cents(prevExpenses)) / 100;
   const prevBalance = balanceUntil(transactions, prev.to);
 
   return {
@@ -236,10 +238,10 @@ export function buildSeries(
     const key = bucketKey(txDate(t.date), granularity).getTime();
     const bucket = byKey.get(key);
     if (!bucket) continue;
-    if (t.type === 'income') bucket.income += Number(t.amount) || 0;
-    else bucket.expenses += Number(t.amount) || 0;
+    if (t.type === 'income') bucket.income += cents(t.amount);
+    else bucket.expenses += cents(t.amount);
   }
-  return seeds.map(({ date, income, expenses }) => ({ date, income, expenses }));
+  return seeds.map(({ date, income, expenses }) => ({ date, income: income / 100, expenses: expenses / 100 }));
 }
 
 function seed(d: Date): BucketSeed {
@@ -271,7 +273,7 @@ export function categoryBreakdown(transactions: Transaction[], range: DateRange)
 
   for (const t of filterByRange(transactions, range)) {
     if (t.type !== 'expense') continue;
-    const amount = Number(t.amount) || 0;
+    const amount = cents(t.amount);
     grandTotal += amount;
     const id = t.category?.id ?? 'nessuna-categoria';
     const existing = groups.get(id);
@@ -292,7 +294,8 @@ export function categoryBreakdown(transactions: Transaction[], range: DateRange)
   return [...groups.values()]
     .map((g) => ({
       ...g,
-      percent: grandTotal > 0 ? (g.total / grandTotal) * 100 : 0,
+      total: g.total / 100,
+      percent: grandTotal > 0 ? (g.total * 100) / grandTotal : 0,
     }))
     .sort((a, b) => b.total - a.total);
 }

@@ -74,8 +74,8 @@ Insights mostra una previsione di fine mese basata su 180 giorni per le ordinari
 - **Saldo totale** cumulato fino alla fine del periodo selezionato, calcolato su Supabase usando tutte le transazioni attive e il cambio in EUR registrato. La card non dipende dal numero di movimenti caricati nel browser.
 - **Andamento entrate e uscite** con aggregazione giornaliera per tutto il periodo selezionato nella Dashboard.
 - **Entrate, uscite e risparmio** in euro per il periodo selezionato. Il paesaggio del saldo segue l’ora locale del dispositivo e cambia alle 6, alle 9, alle 17 e alle 20.
-- Con i filtri mensili, entrate, uscite e risparmio si confrontano con il mese solare precedente completo, anche se il mese in corso è parziale. Gli altri filtri usano l’intervallo precedente di pari durata. Sotto ogni variazione trovi le date di riferimento. Il saldo si confronta con quello alla fine dell’intervallo precedente.
-- **Risparmio sulle entrate** indica la quota delle entrate rimasta dopo le spese nel periodo selezionato. Se le entrate sono zero, la quota appare come N/D. Il verde indica un miglioramento, il rosso un peggioramento. Una riduzione delle uscite appare in verde.
+- Entrate e uscite si confrontano con il mese solare precedente completo per i filtri mensili e con l’intervallo precedente di pari durata per gli altri filtri. Per il mese corrente compare solo «Rispetto allo scorso mese». Il saldo si confronta con quello alla fine dell’intervallo precedente.
+- **Risparmio** mostra la differenza in euro tra entrate e uscite personali del periodo. Il verde indica un aumento delle entrate o un calo delle uscite.
 - **Spese per categoria** con importi e percentuali selezionabili nel grafico ad anello.
 - **Nuova transazione** apre lo stesso modulo della pagina Transazioni.
 - **Budget mensili** confrontati con la media mensile su 180 giorni delle spese ordinarie o su 730 giorni delle saltuarie, come nella pagina Budget. Il widget mostra le quattro categorie con la percentuale di utilizzo più alta, indipendentemente dal periodo selezionato nella Dashboard.

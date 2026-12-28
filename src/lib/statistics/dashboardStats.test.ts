@@ -106,6 +106,20 @@ describe('previousRange', () => {
 });
 
 describe('sumByType e balanceUntil', () => {
+  it('conserva i centesimi e non introduce variazioni su valori identici', () => {
+    const rows = [
+      tx({ date: AUG(1), type: 'income', amount: 0.1 }),
+      tx({ date: AUG(1), type: 'income', amount: 0.2 }),
+      tx({ date: AUG(1), type: 'expense', amount: 0.3 }),
+    ];
+    const stats = computePeriodStats(rows, rangeAug);
+    expect(stats.income).toBe(0.3);
+    expect(stats.balance).toBe(0);
+    expect(stats.savings).toBe(0);
+    expect(percentChange(stats.income, 0.3)).toBe(0);
+    expect(buildSeries(rows, rangeAug, 'giornaliero')[0].income).toBe(0.3);
+  });
+
   const transactions: Transaction[] = [
     tx({ date: AUG(5), type: 'income', amount: 2000 }),
     tx({ date: AUG(10), type: 'expense', amount: 300 }),

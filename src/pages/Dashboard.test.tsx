@@ -29,7 +29,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it('distingue il calo delle uscite da quello delle entrate e mostra la quota di risparmio', () => {
+it('confronta entrate e uscite col mese scorso e mostra solo l’importo del risparmio', () => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date(2026, 11, 27, 12));
   mocks.transactions.mockReturnValue({ transactions: [
@@ -40,24 +40,23 @@ it('distingue il calo delle uscite da quello delle entrate e mostra la quota di 
   ] });
   mocks.balance.mockReturnValue({ data: { balance: 1000, previousBalance: 1000 } });
   render(<Dashboard />);
-  expect(screen.getAllByText('Rispetto allo scorso mese')).toHaveLength(3);
-  expect(screen.getAllByText('1–30 nov 2026')).toHaveLength(3);
-  expect(screen.getByText('1–27 dic 2026')).toBeTruthy();
+  expect(screen.getAllByText('Rispetto allo scorso mese')).toHaveLength(2);
+  expect(screen.queryByText('1–30 nov 2026')).toBeNull();
   expect(screen.getByText('-87,8%').className).toBe('negative');
   expect(screen.getByText('-45,9%').className).toBe('positive');
-  expect(screen.getByText('-110,3%').closest('.m3')).toBeTruthy();
-  expect(screen.getByText('-54,6%').closest('.sv-savings-rate')).toBeTruthy();
-  expect(screen.getByText('-54,6%').className).toBe('negative');
+  const savings = screen.getByText('€-314,40').closest('.m3');
+  expect(savings).toBeTruthy();
+  expect(savings?.textContent).not.toContain('%');
+  expect(screen.queryByText('Risparmio sulle entrate')).toBeNull();
   expect(screen.getByText('0%').className).toBe('');
 });
 
-it('a Capodanno confronta con tutto dicembre e non mostra un tasso con entrate nulle', () => {
+it('a Capodanno conserva la data del saldo e non mostra percentuali sul risparmio', () => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date(2027, 0, 1, 12));
   const {container} = render(<Dashboard />);
-  expect(screen.getAllByText('1–31 dic 2026')).toHaveLength(3);
-  expect(container.querySelector('.sv-savings-rate small')?.textContent).toContain('1 gen 2027');
-  expect(container.querySelector('.sv-savings-rate b')?.textContent).toBe('N/D');
+  expect(screen.queryByText('1–31 dic 2026')).toBeNull();
+  expect(container.querySelector('.m3 small')).toBeNull();
   expect(container.querySelector('.m0 small')?.textContent).toContain('31 dic 2026');
   expect(container.querySelector('.m1 small b')).toBeNull();
 });
